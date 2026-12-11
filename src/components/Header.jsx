@@ -25,18 +25,18 @@ export default function Header() {
 
   return (
     <>
-      <header className="shrink-0 z-30 bg-[#08080a]/96 backdrop-blur-md border-b border-primary/20 pt-[env(safe-area-inset-top)]">
+      <header className="shrink-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 pt-[env(safe-area-inset-top)]">
         <div className="max-w-6xl mx-auto w-full px-3 md:px-8">
           <div className="flex items-center gap-2.5 py-2.5">
             <Link to="/" className="flex items-center gap-2.5 min-w-0 flex-1 group">
               <div className="relative shrink-0">
-                <div className="absolute inset-0 rounded-full bg-primary/25 blur-md transition-opacity group-hover:opacity-90" />
+                <div className="absolute inset-0 rounded-full bg-slate-900/10 blur-md transition-opacity group-hover:opacity-90" />
                 {showCustomLogo ? (
                   <SmartImage
                     src={logoUrl}
-                    alt={settings?.restaurantName || BRAND.name || 'شعار المطعم'}
+                    alt={settings?.restaurantName || settings?.brandName || BRAND.name || 'شعار التطبيق'}
                     onAllFailed={() => setLogoExhausted(true)}
-                    className="relative h-11 w-11 md:h-12 md:w-12 rounded-full object-cover ring-1 ring-primary/45"
+                    className="relative h-11 w-11 md:h-12 md:w-12 rounded-full object-cover ring-1 ring-slate-200"
                   />
                 ) : (
                   <LogoMark className="relative h-11 w-11 md:h-12 md:w-12" />
@@ -44,19 +44,19 @@ export default function Header() {
               </div>
               <div className="min-w-0">
                 <div className="font-display gold-text text-[17px] md:text-2xl leading-tight truncate">
-                  {settings?.restaurantName || BRAND.name}
+                  {settings?.restaurantName || settings?.brandName || BRAND.name}
                 </div>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-[1px] text-[10px] font-bold ${
                     open
-                      ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300'
-                      : 'border-rose-400/40 bg-rose-400/10 text-rose-300'
+                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700'
+                      : 'border-rose-500/30 bg-rose-500/10 text-rose-700'
                   }`}>
-                    <span className={`h-1.5 w-1.5 rounded-full ${open ? 'bg-emerald-400 pulse-dot' : 'bg-rose-400'}`} />
+                    <span className={`h-1.5 w-1.5 rounded-full ${open ? 'bg-emerald-600 pulse-dot' : 'bg-rose-600'}`} />
                     {open ? 'مفتوح الآن' : 'مغلق'}
                   </span>
                   {settings?.deliveryTime && (
-                    <span className="hidden sm:inline text-[10px] text-white/40 truncate">
+                    <span className="hidden sm:inline text-[10px] text-slate-500 truncate">
                       توصيل {settings.deliveryTime}
                     </span>
                   )}
@@ -75,10 +75,10 @@ export default function Header() {
 
             <Link
               to="/cart"
-              className={`relative flex items-center gap-2 rounded-xl border px-3 h-10 shrink-0 text-primary active:scale-95 transition-all ${
+              className={`relative flex items-center gap-2 rounded-xl border px-3 h-10 shrink-0 text-slate-900 active:scale-95 transition-all ${
                 count > 0
-                  ? 'bg-primary/20 border-primary/55 shadow-[0_8px_22px_-12px_rgba(212,164,23,0.85)]'
-                  : 'bg-primary/15 border-primary/40 hover:bg-primary/20'
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                  : 'bg-slate-100 border-slate-300 hover:bg-slate-200/70'
               }`}
               aria-label="السلة"
             >
@@ -87,7 +87,7 @@ export default function Header() {
                 {count > 0 ? money(subtotal) : 'السلة'}
               </span>
               {count > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 h-5 min-w-5 px-1 rounded-full bg-primary text-[11px] font-extrabold text-[#1a1407] grid place-items-center shadow-sm">
+                <span className="absolute -top-1.5 -right-1.5 h-5 min-w-5 px-1 rounded-full bg-slate-900 text-[11px] font-extrabold text-white ring-2 ring-white grid place-items-center shadow-sm">
                   {count}
                 </span>
               )}
