@@ -637,3 +637,336 @@ export default function ItemSheet({ item, image, onClose }) {
   const closedText = settings?.closedMessage || 'غير متاح حاليًا لاستقبال الطلبات'
 
   const activeChoiceObj = useMemo(() => {
+    if (!choiceOptions.length) return null
+    if (lastChoiceId) {
+      const found = choiceOptions.find((c) => c.id === lastChoiceId)
+      if (found) return found
+    }
+    const firstSelected = choiceOptions.find((c) => toNumber(choiceCounts[c.id], 0) > 0)
+    return firstSelected || choiceOptions[0]
+  }, [choiceOptions, choiceCounts, lastChoiceId])
+
+  const mainImageSrc = useMemo(() => {
+    return (
+      resolveImageUrl(activeChoiceObj?.image, image, item?.image, item?.imageUrl) ||
+      buildFallbackSvg(item?.name || BRAND.name)
+    )
+  }, [activeChoiceObj, image, item])
+
+  const buildOptionSummary = () => {
+    const parts = []
+
+    const selectedSizes = sizeRows
+      .map((r) => ({ label: r.label, count: toNumber(sizeCounts[r.id], 0) }))
+      .filter((x) => x.count > 0)
+    if (selectedSizes.length) {
+      parts.push(selectedSizes.map((x) => (x.count > 1 ? `${x.label} ×${x.count}` : x.label)).join('، '))
+    }
+
+    const selectedChoices = choiceOptions
+      .map((c) => ({ label: c.label, count: toNumber(choiceCounts[c.id], 0) }))
+      .filter((x) => x.count > 0)
+    if (selectedChoices.length) {
+      parts.push(selectedChoices.map((x) => (x.count > 1 ? `${x.label} ×${x.count}` : x.label)).join('، '))
+    }
+
+    const selectedExtras = sideExtras
+      .map((e) => ({ label: e.label, count: toNumber(extraCounts[e.id], 0) }))
+      .filter((x) => x.count > 0)
+    if (selectedExtras.length) {
+      parts.push(
+        `إضافات: ${selectedExtras.map((x) => (x.count > 1 ? `${x.label} ×${x.count}` : x.label)).join('، ')}`,
+      )
+    }
+
+    return parts.join(' | ')
+  }
+
+  const handleAddToCart = () => {
+    if (!isOpen) return
+    const optionLabel = buildOptionSummary()
+    const signature = JSON.stringify({
+      itemId: item.id,
+      optionLabel,
+      price: singleItemPrice,
+      notes: notes.trim(),
+    })
+
+    add({
+      id: `${item.id}_${btoa(unescape(encodeURIComponent(signature))).slice(0, 12)}`,
+      itemId: item.id,
+      name: item.name,
+      image: mainImageSrc,
+      optionLabel,
+      price: singleItemPrice,
+      qty: finalQty,
+      notes: notes.trim(),
+    })
+    onClose?.()
+  }
+
+  const content = (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.()
+      }}
+    >
+      <div className="relative flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl border border-slate-200 bg-slate-50 shadow-2xl">
+        {/* رأس النافذة */}
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3.5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+              <UtensilsCrossed size={12} />
+              <span>{BRAND.name}</span>
+            </div>
+            <h3 className="font-display text-xl gold-text leading-snug truncate">{item.name}</h3>
+            {item.desc && (
+              <p className="mt-0.5 text-[12px] text-slate-600 line-clamp-2">{item.desc}</p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onClose?.()}
+            aria-label="إغلاق"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* محتوى النافذة */}
+        <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-3.5">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <div className="relative h-44 sm:h-52 w-full bg-slate-100">
+              <SmartImage
+                src={mainImageSrc}
+                fallbackSrc={buildFallbackSvg(item.name)}
+                alt={item.name}
+                className="h-full w-full object-cover"
+              />
+              {item.badge && (
+                <span
+                  className={`absolute top-2.5 right-2.5 rounded-full border px-2.5 py-0.5 text-[11px] ${BANQUET_TAG_CLASS}`}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* الأحجام / الباقات */}
+          {sizeRows.length > 0 && (
+            <SectionCard
+              icon={Sparkles}
+              title="الحجم أو الباقة"
+              hint={totalPortionsCount > 0 ? `المحدد: ${totalPortionsCount}` : undefined}
+            >
+              {quickPortions.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mb-3">
+                  {quickPortions.map((qp) => {
+                    const isQuickActive = activeQuickId === qp.id
+                    return (
+                      <button
+                        key={qp.id}
+                        type="button"
+                        onClick={() => handleQuickPortion(qp)}
+                        className={`rounded-full border px-3 py-1 text-[11.5px] font-bold transition ${
+                          isQuickActive
+                            ? 'border-slate-900 bg-slate-900 text-white'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
+                        }`}
+                      >
+                        {qp.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+
+              <div className="space-y-2">
+                {sizeRows.map((row) => {
+                  const count = toNumber(sizeCounts[row.id], 0)
+                  return (
+                    <div
+                      key={row.id}
+                      className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 transition ${
+                        count > 0
+                          ? 'border-slate-900 bg-slate-50/90'
+                          : 'border-slate-200 bg-white'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-extrabold text-slate-900 truncate">
+                          {row.label}
+                        </div>
+                        {row.note && (
+                          <div className="text-[11px] text-slate-500">{row.note}</div>
+                        )}
+                        <div className="text-[12px] font-bold text-slate-700 mt-0.5">
+                          {row.price > 0 ? money(row.price) : 'حسب الاختيار'}
+                        </div>
+                      </div>
+                      <QuantityStepper
+                        value={count}
+                        min={0}
+                        max={99}
+                        size="sm"
+                        onChange={(next) => setMapCount(setSizeCounts, row.id, next)}
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+            </SectionCard>
+          )}
+
+          {/* الخيارات الإضافية للعنصر */}
+          {choiceOptions.length > 0 && (
+            <SectionCard icon={UtensilsCrossed} title="خيارات التجهيز">
+              <div className="space-y-2">
+                {choiceOptions.map((ch) => {
+                  const count = toNumber(choiceCounts[ch.id], 0)
+                  return (
+                    <div
+                      key={ch.id}
+                      className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 transition ${
+                        count > 0
+                          ? 'border-slate-900 bg-slate-50/90'
+                          : 'border-slate-200 bg-white'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {ch.image && (
+                          <SmartImage
+                            src={ch.image}
+                            alt={ch.label}
+                            className="h-11 w-11 rounded-lg object-cover border border-slate-200 shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-extrabold text-slate-900 truncate">
+                            {ch.label}
+                          </div>
+                          <div className="text-[11.5px] font-bold text-slate-600">
+                            {ch.price > 0 ? `+ ${money(ch.price)}` : 'مشمول'}
+                          </div>
+                        </div>
+                      </div>
+
+                      <QuantityStepper
+                        value={count}
+                        min={0}
+                        max={99}
+                        size="sm"
+                        onChange={(next) => handleChoiceChange(ch.id, next)}
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+            </SectionCard>
+          )}
+
+          {/* الإضافات الجانبية */}
+          {sideExtras.length > 0 && (
+            <SectionCard icon={Plus} title="إضافات جانبية">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {sideExtras.map((ex) => {
+                  const count = toNumber(extraCounts[ex.id], 0)
+                  return (
+                    <div
+                      key={ex.id}
+                      className={`flex flex-col justify-between rounded-2xl border p-2.5 transition ${
+                        count > 0
+                          ? 'border-slate-900 bg-white ring-1 ring-slate-900/10'
+                          : 'border-slate-200 bg-white'
+                      }`}
+                    >
+                      <div>
+                        <ExtraCardImage
+                          src={ex.image}
+                          fallbackSrc={ex.fallbackImage}
+                          alt={ex.label}
+                        />
+                        {ex.promoTag && (
+                          <span
+                            className={`inline-block mb-1 rounded-full border px-2 py-0.5 text-[10px] ${BANQUET_TAG_CLASS}`}
+                          >
+                            {ex.promoTag}
+                          </span>
+                        )}
+                        <div
+                          style={SIDE_EXTRA_FONT_STYLE}
+                          className="text-[14px] text-slate-900 leading-snug"
+                        >
+                          {ex.label}
+                        </div>
+                        <div className="text-[11.5px] font-bold text-slate-600 mt-0.5">
+                          {ex.price > 0 ? `+ ${money(ex.price)}` : 'مجاني'}
+                        </div>
+                      </div>
+
+                      <div className="mt-2.5 flex justify-end">
+                        <QuantityStepper
+                          value={count}
+                          min={0}
+                          max={99}
+                          size="sm"
+                          onChange={(next) => setMapCount(setExtraCounts, ex.id, next)}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </SectionCard>
+          )}
+
+          {/* ملاحظات */}
+          <SectionCard icon={StickyNote} title="ملاحظات خاصة" hint="اختياري">
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="اكتب أي ملاحظات للتجهيز أو التقديم..."
+              className="field py-2 text-[12.5px]"
+            />
+          </SectionCard>
+        </div>
+
+        {/* شريط الإضافة السفلي */}
+        <div className="border-t border-slate-200 bg-white px-4 py-3">
+          {!isOpen && (
+            <div className="mb-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-center text-[11.5px] font-bold text-rose-700">
+              {closedText}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-3">
+            <QuantityStepper
+              value={finalQty}
+              min={1}
+              max={99}
+              onChange={(next) => setOrderQty(next)}
+            />
+
+            <button
+              type="button"
+              disabled={!isOpen}
+              onClick={handleAddToCart}
+              className="btn-gold flex-1 py-2.5 px-4 text-[13.5px] flex items-center justify-between gap-2 disabled:opacity-50"
+            >
+              <span>إضافة إلى السلة</span>
+              <span className="font-extrabold">{money(totalPrice)}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+
+  if (typeof document === 'undefined') return content
+  return createPortal(content, document.body)
+}
