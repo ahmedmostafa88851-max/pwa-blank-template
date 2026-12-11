@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Lock, ShieldCheck, ArrowRight, LogOut, LayoutGrid, Inbox,
-  UtensilsCrossed, Settings, Tag, PieChart, Image as ImageIcon, Video, RefreshCw,
+  ClipboardList, Settings, Tag, PieChart, Image as ImageIcon, Video, RefreshCw,
 } from 'lucide-react'
 import OrdersTab from '../components/admin/OrdersTab'
 import BookingsTab from '../components/admin/BookingsTab'
@@ -15,13 +15,13 @@ import VideosTab from '../components/admin/VideosTab'
 import { useSettings } from '../hooks/useSite'
 import { useCart } from '../hooks/useCart'
 
-const ADMIN_PASSCODE = import.meta.env.VITE_ADMIN_PASSCODE || 'Iloveheba4ever@1996'
-const SESSION_KEY = 'fakhama_admin_unlocked_v1'
+const ADMIN_PASSCODE = import.meta.env.VITE_ADMIN_PASSCODE || 'admin1234'
+const SESSION_KEY = 'template_admin_unlocked_v1'
 
 const TABS = [
   { key: 'orders', label: 'الطلبات', icon: Inbox },
-  { key: 'bookings', label: 'الاستفسارات', icon: UtensilsCrossed },
-  { key: 'menu', label: 'المنيو', icon: LayoutGrid },
+  { key: 'bookings', label: 'الاستفسارات', icon: ClipboardList },
+  { key: 'menu', label: 'العناصر', icon: LayoutGrid },
   { key: 'images', label: 'الصور', icon: ImageIcon },
   { key: 'videos', label: 'الفيديوهات', icon: Video },
   { key: 'settings', label: 'الإعدادات', icon: Settings },
@@ -51,12 +51,12 @@ function Gate({ onUnlock }) {
   return (
     <div className="w-full max-w-sm mx-auto px-4 pt-14 pb-28">
       <div className="panel p-6 text-center">
-        <div className="mx-auto h-14 w-14 grid place-items-center rounded-full bg-primary/12 border border-primary/35 text-primary">
+        <div className="mx-auto h-14 w-14 grid place-items-center rounded-full bg-slate-100 border border-slate-200 text-slate-900">
           <Lock size={24} />
         </div>
-        <h1 className="font-display gold-text text-2xl mt-3">لوحة تحكم المطعم</h1>
-        <p className="text-[12px] text-white/45 mt-1.5 leading-relaxed">
-          أدخل كلمة المرور الخاصة بالإدارة للوصول إلى الطلبات والمنيو والإعدادات.
+        <h1 className="font-display gold-text text-2xl mt-3">لوحة التحكم</h1>
+        <p className="text-[12px] text-slate-500 mt-1.5 leading-relaxed">
+          أدخل كلمة المرور الخاصة بالإدارة للوصول إلى الطلبات والعناصر والإعدادات.
         </p>
 
         <form onSubmit={submit} className="mt-4 space-y-2">
@@ -71,14 +71,14 @@ function Gate({ onUnlock }) {
             placeholder="••••••••••••"
             autoFocus
           />
-          {err && <p className="text-[11.5px] text-rose-300">{err}</p>}
+          {err && <p className="text-[11.5px] font-medium text-rose-600">{err}</p>}
           <button type="submit" className="btn-gold w-full py-3 text-[14px] flex items-center justify-center gap-2">
             <ShieldCheck size={16} /> دخول
           </button>
         </form>
 
-        <Link to="/" className="inline-flex items-center gap-1 text-[12px] text-white/40 mt-4 hover:text-primary">
-          <ArrowRight size={13} /> الرجوع للمنيو
+        <Link to="/" className="inline-flex items-center gap-1 text-[12px] text-slate-500 mt-4 hover:text-slate-900">
+          <ArrowRight size={13} /> الرجوع إلى الرئيسية
         </Link>
       </div>
     </div>
@@ -110,12 +110,12 @@ export default function Admin() {
     <div key={refreshKey} className="block w-full max-w-6xl mx-auto px-3 md:px-6 pt-4 pb-28 md:pb-12">
       <div className="flex items-center justify-between gap-2 mb-3 w-full">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="h-9 w-9 shrink-0 grid place-items-center rounded-xl bg-primary/12 border border-primary/30 text-primary">
+          <span className="h-9 w-9 shrink-0 grid place-items-center rounded-xl bg-slate-100 border border-slate-200 text-slate-900">
             <ShieldCheck size={18} />
           </span>
           <div className="min-w-0">
-            <h1 className="font-display gold-text text-xl leading-tight truncate">لوحة تحكم المطعم</h1>
-            <p className="text-[10.5px] text-white/35 truncate">إدارة الطلبات والمنيو والإعدادات • مزامنة البيانات المشتركة</p>
+            <h1 className="font-display gold-text text-xl leading-tight truncate">لوحة التحكم</h1>
+            <p className="text-[10.5px] text-slate-500 truncate">إدارة الطلبات والعناصر والإعدادات • مزامنة البيانات المشتركة</p>
           </div>
         </div>
 
@@ -123,7 +123,7 @@ export default function Admin() {
           <button
             type="button"
             onClick={() => setRefreshKey((k) => k + 1)}
-            className="btn-ghost px-2.5 py-1.5 text-[11.5px] font-bold inline-flex items-center gap-1 text-white/65 hover:text-primary"
+            className="btn-ghost px-2.5 py-1.5 text-[11.5px] font-bold inline-flex items-center gap-1 text-slate-700 hover:text-slate-900"
             title="تحديث عرض التبويب"
           >
             <RefreshCw size={13} /> تحديث
@@ -131,7 +131,7 @@ export default function Admin() {
           <button
             type="button"
             onClick={lock}
-            className="btn-ghost px-3 py-1.5 text-[11.5px] font-bold inline-flex items-center gap-1.5 text-white/65 hover:text-rose-300"
+            className="btn-ghost px-3 py-1.5 text-[11.5px] font-bold inline-flex items-center gap-1.5 text-slate-700 hover:text-rose-700"
           >
             <LogOut size={13} /> قفل اللوحة
           </button>
@@ -147,7 +147,9 @@ export default function Admin() {
               type="button"
               onClick={() => setTab(key)}
               className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-bold whitespace-nowrap transition-colors ${
-                tab === key ? 'border-primary bg-primary/15 text-primary' : 'border-white/12 bg-white/[0.02] text-white/55 hover:border-primary/40'
+                tab === key
+                  ? 'border-slate-900 bg-slate-900 text-white'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
               }`}
             >
               <Icon size={13} /> {label}
@@ -169,4 +171,4 @@ export default function Admin() {
       </div>
     </div>
   )
-        }
+}
