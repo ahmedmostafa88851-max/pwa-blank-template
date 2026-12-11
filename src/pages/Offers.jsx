@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom'
 import { db } from '../lib/db'
 import { money } from '../constants'
 
-const LOCAL_OFFERS_KEY = 'fakhama_offers_v1'
-const DELETED_OFFERS_KEY = 'fakhama_deleted_offers_v1'
+const LOCAL_OFFERS_KEY = 'template_offers_v1'
+const DELETED_OFFERS_KEY = 'template_deleted_offers_v1'
 
 function readOffers(key) {
   try {
@@ -114,11 +114,11 @@ export default function OffersPage() {
       <div className="flex items-center justify-between gap-2 mb-4">
         <div>
           <h1 className="font-display gold-text text-xl md:text-2xl flex items-center gap-2">
-            <Flame size={20} className="text-primary" />
+            <Flame size={20} className="text-slate-800" />
             العروض والباقات
           </h1>
-          <p className="text-[11.5px] text-white/45 mt-0.5">
-            أحدث العروض المتاحة من بيت الفخامة
+          <p className="text-[11.5px] text-slate-500 mt-0.5">
+            أحدث العروض والباقات المتاحة
           </p>
         </div>
 
@@ -126,30 +126,30 @@ export default function OffersPage() {
           to="/"
           className="btn-ghost px-3 py-1.5 text-[12px] font-bold inline-flex items-center gap-1.5"
         >
-          <span>المنيو</span>
+          <span>الرئيسية</span>
           <ArrowLeft size={14} />
         </Link>
       </div>
 
       {loading && !offers.length ? (
         <div className="space-y-3">
-          <div className="h-44 rounded-2xl bg-white/[0.04] animate-pulse" />
-          <div className="h-44 rounded-2xl bg-white/[0.04] animate-pulse" />
+          <div className="h-44 rounded-2xl bg-slate-200/70 animate-pulse" />
+          <div className="h-44 rounded-2xl bg-slate-200/70 animate-pulse" />
         </div>
       ) : offers.length === 0 ? (
-        <div className="panel p-8 text-center rounded-3xl border border-primary/20 bg-[#101015]">
-          <div className="mx-auto mb-3 h-12 w-12 rounded-2xl border border-primary/30 bg-primary/10 text-primary grid place-items-center">
+        <div className="panel p-8 text-center rounded-3xl border border-slate-200 bg-white">
+          <div className="mx-auto mb-3 h-12 w-12 rounded-2xl border border-slate-200 bg-slate-50 text-slate-800 grid place-items-center">
             <Sparkles size={22} />
           </div>
-          <h2 className="text-[15px] font-extrabold text-white">لا توجد عروض مضافة حالياً</h2>
-          <p className="text-[12px] text-white/45 mt-1 max-w-sm mx-auto leading-relaxed">
-            سيتم نشر العروض الجديدة هنا فور إضافتها وتفعيلها من لوحة الإدارة.
+          <h2 className="text-[15px] font-extrabold text-slate-900">لا توجد عروض مضافة حالياً</h2>
+          <p className="text-[12px] text-slate-500 mt-1 max-w-sm mx-auto leading-relaxed">
+            سيتم نشر العروض الجديدة هنا فور إضافتها وتفعيلها من لوحة التحكم.
           </p>
           <Link
             to="/"
             className="btn-gold inline-flex items-center gap-1.5 px-4 py-2.5 mt-4 text-[12.5px] font-extrabold rounded-xl"
           >
-            تصفح المنيو الآن
+            تصفح الآن
           </Link>
         </div>
       ) : (
@@ -159,9 +159,9 @@ export default function OffersPage() {
             return (
               <article
                 key={offer.id}
-                className="rounded-2xl border border-primary/20 bg-[#121217] overflow-hidden flex flex-col shadow-[0_14px_34px_-18px_rgba(0,0,0,0.85)]"
+                className="rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col shadow-xs"
               >
-                <div className="relative h-48 w-full bg-[#0b0b0e] overflow-hidden border-b border-white/8">
+                <div className="relative h-48 w-full bg-slate-100 overflow-hidden border-b border-slate-200">
                   {hasImg ? (
                     <img
                       src={offer.image}
@@ -173,14 +173,14 @@ export default function OffersPage() {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="h-full w-full bg-[radial-gradient(120%_100%_at_50%_0%,#2a220e_0%,#121216_70%,#09090b_100%)] flex flex-col items-center justify-center p-4 text-center">
-                      <Tag size={24} className="text-primary/80 mb-1.5" />
+                    <div className="h-full w-full bg-gradient-to-br from-slate-100 via-slate-50 to-slate-200 flex flex-col items-center justify-center p-4 text-center">
+                      <Tag size={24} className="text-slate-500 mb-1.5" />
                       <span className="font-display gold-text text-lg">{offer.title}</span>
                     </div>
                   )}
 
                   {offer.badge && (
-                    <span className="absolute top-2.5 right-2.5 rounded-full border border-[#f8e7b0]/60 bg-gradient-to-l from-[#f6e3a6] via-[#dcae2e] to-[#bf8c0c] px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#17130a] shadow">
+                    <span className="absolute top-2.5 right-2.5 rounded-full border border-slate-300 bg-slate-900 px-2.5 py-0.5 text-[10.5px] font-extrabold text-white shadow-xs">
                       {offer.badge}
                     </span>
                   )}
@@ -188,25 +188,25 @@ export default function OffersPage() {
 
                 <div className="p-3.5 flex-1 flex flex-col justify-between gap-3">
                   <div>
-                    <h2 className="text-[15px] font-extrabold text-white leading-snug">
+                    <h2 className="text-[15px] font-extrabold text-slate-900 leading-snug">
                       {offer.title}
                     </h2>
                     {offer.desc && (
-                      <p className="text-[12px] text-white/60 mt-1 leading-relaxed">
+                      <p className="text-[12px] text-slate-600 mt-1 leading-relaxed">
                         {offer.desc}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-white/8">
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                     <div className="flex items-baseline gap-2">
                       {offer.price != null && offer.price > 0 && (
-                        <span className="text-[14px] font-extrabold text-primary">
+                        <span className="text-[14px] font-extrabold text-slate-900">
                           {money(offer.price)}
                         </span>
                       )}
                       {offer.oldPrice != null && offer.oldPrice > 0 && (
-                        <span className="text-[11.5px] text-white/35 line-through">
+                        <span className="text-[11.5px] text-slate-400 line-through">
                           {money(offer.oldPrice)}
                         </span>
                       )}
@@ -214,9 +214,9 @@ export default function OffersPage() {
 
                     <Link
                       to="/"
-                      className="text-[11.5px] font-bold text-primary hover:underline"
+                      className="text-[11.5px] font-bold text-slate-800 hover:underline"
                     >
-                      اطلب من المنيو
+                      اطلب الآن
                     </Link>
                   </div>
                 </div>
