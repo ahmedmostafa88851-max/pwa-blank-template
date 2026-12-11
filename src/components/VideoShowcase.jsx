@@ -45,7 +45,7 @@ function Poster({ src, title }) {
   return (
     <div className="absolute inset-0 z-0">
       {state === 'loading' && (
-        <div className="absolute inset-0 bg-[#121216] animate-pulse" />
+        <div className="absolute inset-0 bg-slate-200 animate-pulse" />
       )}
       {cleanSrc && state !== 'error' && (
         <SmartImage
@@ -59,14 +59,14 @@ function Poster({ src, title }) {
         />
       )}
       {state !== 'ok' && (
-        <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(120%_100%_at_50%_0%,#241d10_0%,#121216_60%,#0a0a0c_100%)]">
-          <Film size={26} className="text-primary/45" strokeWidth={1.6} />
+        <div className="absolute inset-0 grid place-items-center bg-gradient-to-br from-slate-100 via-slate-50 to-slate-200">
+          <Film size={26} className="text-slate-400" strokeWidth={1.6} />
           {title && state === 'missing' && (
             <span className="sr-only">{title}</span>
           )}
         </div>
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#08080a] via-[#08080a]/35 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-slate-900/75 via-slate-900/20 to-transparent" />
     </div>
   )
 }
@@ -125,7 +125,7 @@ function Lightbox({ item, onClose }) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex flex-col p-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] md:p-8"
+      className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex flex-col p-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] md:p-8"
       style={{ height: 'var(--visual-height, 100dvh)' }}
       onClick={onClose}
       role="dialog"
@@ -137,11 +137,11 @@ function Lightbox({ item, onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         {/* الترويسة: العنوان والوصف وزر الإغلاق — تبقى ظاهرة دائمًا */}
-        <div className="shrink-0 flex items-start justify-between gap-3 pb-2 md:pb-3">
+        <div className="shrink-0 flex items-start justify-between gap-3 pb-2 md:pb-3 rounded-2xl bg-white/95 border border-slate-200 px-4 py-3 mb-2">
           <div className="min-w-0 flex-1">
-            <h3 className="font-display gold-text text-[15px] md:text-xl leading-snug line-clamp-2">{item.title}</h3>
+            <h3 className="font-display text-slate-900 text-[15px] md:text-xl leading-snug line-clamp-2">{item.title}</h3>
             {item.caption && (
-              <p className="mt-0.5 text-[11px] md:text-[12px] text-white/55 leading-snug line-clamp-1">
+              <p className="mt-0.5 text-[11px] md:text-[12px] text-slate-600 leading-snug line-clamp-1">
                 {item.caption}
               </p>
             )}
@@ -150,7 +150,7 @@ function Lightbox({ item, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="shrink-0 grid h-10 w-10 place-items-center rounded-full border border-primary/45 bg-[#0d0d10]/95 text-primary hover:bg-primary/15 active:scale-95 transition"
+            className="shrink-0 grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-slate-100 text-slate-800 hover:bg-slate-200 active:scale-95 transition"
           >
             <X size={18} />
           </button>
@@ -160,13 +160,13 @@ function Lightbox({ item, onClose }) {
         <div className="flex-1 min-h-0 flex items-center justify-center">
           <div
             style={frameStyle}
-            className={`relative max-h-full overflow-hidden rounded-2xl border border-primary/30 bg-black shadow-[0_30px_70px_-30px_rgba(0,0,0,1)] transition-[width] duration-200 ${
+            className={`relative max-h-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 shadow-2xl transition-[width] duration-200 ${
               isPortrait ? '' : 'max-w-3xl'
             }`}
           >
             {!ready && (
-              <div className="absolute inset-0 z-[1] grid place-items-center bg-[#0c0c10]">
-                <span className="text-[11.5px] text-white/45">جارٍ تحميل المقطع…</span>
+              <div className="absolute inset-0 z-[1] grid place-items-center bg-slate-900">
+                <span className="text-[11.5px] text-slate-300">جارٍ تحميل المقطع…</span>
               </div>
             )}
             {resolved.kind === 'iframe' ? (
@@ -192,13 +192,13 @@ function Lightbox({ item, onClose }) {
                   else if (v.videoWidth > v.videoHeight * 1.04) orient('landscape')
                 }}
                 onLoadedData={() => setReady(true)}
-                className="absolute inset-0 h-full w-full bg-black object-contain"
+                className="absolute inset-0 h-full w-full bg-slate-950 object-contain"
               />
             )}
           </div>
         </div>
 
-        <div className="shrink-0 pt-2 flex flex-col items-center gap-1.5">
+        <div className="shrink-0 pt-2.5 flex flex-col items-center gap-1.5">
           <button
             type="button"
             onClick={() => {
@@ -207,10 +207,10 @@ function Lightbox({ item, onClose }) {
             }}
             className="btn-gold px-4 py-2 text-[12px] inline-flex items-center gap-1.5"
           >
-            <Sparkles size={13} /> احجز بوفيهك أو سفرتك الملكية الآن
+            <Sparkles size={13} /> احجز الآن
           </button>
-          <p className="text-center text-[10.5px] text-white/35 leading-snug">
-            اضغط خارج المقطع أو زر الإغلاق للرجوع للمنيو
+          <p className="text-center text-[10.5px] text-white/80 leading-snug">
+            اضغط خارج المقطع أو زر الإغلاق للرجوع
           </p>
         </div>
       </div>
@@ -225,33 +225,33 @@ export default function VideoShowcase() {
 
   return (
     <section id="buffet-videos" className="mt-12 md:mt-16">
-      {/* فاصل ذهبي متناسق مع بقية الأقسام */}
+      {/* فاصل متناسق مع بقية الأقسام */}
       <div className="mb-4 flex items-center gap-2.5">
         <span className="h-px flex-1 gold-line opacity-80" />
-        <span className="h-1.5 w-1.5 rotate-45 bg-primary/70 shadow-[0_0_10px_rgba(212,164,23,0.7)]" />
+        <span className="h-1.5 w-1.5 rotate-45 bg-slate-400" />
         <span className="h-px flex-1 gold-line opacity-80" />
       </div>
 
       <div className="flex items-center gap-2 mb-3">
-        <span className="h-9 w-9 grid place-items-center rounded-xl bg-primary/12 border border-primary/30 text-primary shrink-0">
+        <span className="h-9 w-9 grid place-items-center rounded-xl bg-slate-100 border border-slate-200 text-slate-800 shrink-0">
           <VideoIcon size={17} />
         </span>
         <div className="flex-1 min-w-0">
-          <h2 className="font-display text-xl md:text-2xl gold-text leading-tight">مقاطع فيديو البوفيهات المفتوحة</h2>
-          <p className="text-[11px] md:text-[12px] text-white/50 leading-relaxed">
-            لقطات حقيقية من بوفيهاتنا المفتوحة، والسفر الملكية، وتجهيز المناسبات — شاهد قبل تحجز.
+          <h2 className="font-display text-xl md:text-2xl gold-text leading-tight">مقاطع الفيديو</h2>
+          <p className="text-[11px] md:text-[12px] text-slate-500 leading-relaxed">
+            لقطات وعروض مرئية متنوعة متاحة للمشاهدة.
           </p>
         </div>
       </div>
 
       {!videos.length ? (
-        <div className="relative overflow-hidden rounded-2xl border border-primary/25 bg-[linear-gradient(160deg,rgba(255,255,255,0.045)_0%,rgba(255,255,255,0.01)_55%,rgba(212,164,23,0.06)_100%)] px-4 py-8 text-center">
-          <div className="mx-auto mb-2 grid h-12 w-12 place-items-center rounded-full border border-primary/35 bg-primary/10 text-primary">
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white px-4 py-8 text-center shadow-2xs">
+          <div className="mx-auto mb-2 grid h-12 w-12 place-items-center rounded-full border border-slate-200 bg-slate-50 text-slate-700">
             <Film size={20} />
           </div>
-          <p className="font-display gold-text text-[15px]">قريبًا… مقاطع البوفيهات المفتوحة</p>
-          <p className="mt-1 text-[11.5px] text-white/50 leading-relaxed max-w-md mx-auto">
-            نجهّز لكم لقطات من البوفيهات والسفر الملكية. للاستفسار والحجز الآن تواصل معنا على أرقام المطعم بالأسفل.
+          <p className="font-display gold-text text-[15px]">قريبًا… مقاطع الفيديو</p>
+          <p className="mt-1 text-[11.5px] text-slate-500 leading-relaxed max-w-md mx-auto">
+            سيتم عرض مقاطع الفيديو هنا فور إضافتها من لوحة التحكم.
           </p>
         </div>
       ) : (
@@ -263,15 +263,15 @@ export default function VideoShowcase() {
                 key={v.id}
                 type="button"
                 onClick={() => linkable && setPlaying(v)}
-                className={`group relative aspect-video w-full overflow-hidden rounded-2xl border border-primary/25 bg-[#0d0d10] text-right transition-colors ${
-                  linkable ? 'hover:border-primary/55 active:scale-[0.99]' : 'opacity-70'
+                className={`group relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 text-right transition-colors shadow-2xs ${
+                  linkable ? 'hover:border-slate-400 active:scale-[0.99]' : 'opacity-70'
                 }`}
               >
                 <Poster src={v.poster} title={v.title} />
 
-                {/* زر التشغيل الذهبي */}
+                {/* زر التشغيل */}
                 <span className="absolute inset-0 z-[2] grid place-items-center">
-                  <span className="grid h-12 w-12 place-items-center rounded-full border border-[#f8e7b0]/55 bg-[#08080a]/55 text-primary backdrop-blur-[2px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.95)] transition-transform group-hover:scale-110">
+                  <span className="grid h-12 w-12 place-items-center rounded-full border border-slate-200 bg-white/90 text-slate-900 backdrop-blur-[2px] shadow-md transition-transform group-hover:scale-110">
                     <Play size={18} className="translate-x-[1px]" fill="currentColor" strokeWidth={1.5} />
                   </span>
                 </span>
@@ -281,7 +281,7 @@ export default function VideoShowcase() {
                     {v.title}
                   </span>
                   {v.caption && (
-                    <span className="mt-0.5 block text-[10.5px] text-white/60 leading-snug line-clamp-2">
+                    <span className="mt-0.5 block text-[10.5px] text-white/80 leading-snug line-clamp-2">
                       {v.caption}
                     </span>
                   )}
