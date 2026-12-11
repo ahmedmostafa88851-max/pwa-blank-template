@@ -7,15 +7,15 @@ export const DEFAULT_SETTINGS = {
   restaurantName: BRAND.name,
   tagline: BRAND.tagline,
   isOpen: true,
-  deliveryFee: 10,
+  deliveryFee: 0,
   minOrder: 0,
-  deliveryTime: '45 - 60 دقيقة',
-  pickupTime: '20 - 30 دقيقة',
-  deliveryNote: 'رسوم التوصيل تُضاف تلقائيًا عند اختيار التوصيل.',
+  deliveryTime: '',
+  pickupTime: '',
+  deliveryNote: 'تُحسب رسوم التوصيل تلقائيًا عند اختيار التوصيل.',
   whatsapp: WHATSAPP_NUMBERS,
   phones: PHONE_NUMBERS,
-  address: 'المملكة العربية السعودية',
-  closedMessage: 'المطعم مغلق حاليًا، تستطيع تصفح المنيو.',
+  address: '',
+  closedMessage: 'المتجر مغلق حاليًا، يمكنك تصفح المحتوى.',
   logo: '',
   coverImage: '',
   coverOpacity: 32,
@@ -24,25 +24,17 @@ export const DEFAULT_SETTINGS = {
   categoryImages: {},
 }
 
-export const DEFAULT_COUPONS = [
-  {
-    id: 'fakhama10',
-    code: 'FAKHAMA10',
-    type: 'percent',
-    value: 10,
-    active: true,
-  },
-]
+export const DEFAULT_COUPONS = []
 
 const KEYS = {
-  localMenu: 'fakhama_local_menu_v1',
-  deletedMenu: 'fakhama_deleted_menu_v1',
-  localBanners: 'fakhama_local_banners_v1',
-  deletedBanners: 'fakhama_deleted_banners_v1',
-  localCoupons: 'fakhama_local_coupons_v1',
-  deletedCoupons: 'fakhama_deleted_coupons_v1',
-  localVideos: 'fakhama_local_videos_v1',
-  deletedVideos: 'fakhama_deleted_videos_v1',
+  localMenu: 'template_local_menu_v1',
+  deletedMenu: 'template_deleted_menu_v1',
+  localBanners: 'template_local_banners_v1',
+  deletedBanners: 'template_deleted_banners_v1',
+  localCoupons: 'template_local_coupons_v1',
+  deletedCoupons: 'template_deleted_coupons_v1',
+  localVideos: 'template_local_videos_v1',
+  deletedVideos: 'template_deleted_videos_v1',
 }
 
 function parseStorageArray(raw) {
@@ -367,4 +359,4 @@ export function findCoupon(coupons, code) {
       (c) => c && c.active !== false && String(c.code || '').trim().toUpperCase() === wanted,
     ) || null
   )
-  }
+}
