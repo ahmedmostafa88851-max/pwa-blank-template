@@ -1,13 +1,13 @@
 {
-  "name": "مطاعم بيت الفخامة",
-  "short_name": "بيت الفخامة",
-  "description": "منيو وطلبات مطاعم ومطابخ بيت الفخامة",
+  "name": "قالب تطبيق PWA",
+  "short_name": "قالب PWA",
+  "description": "قالب ويب تقدمي (PWA) عام وقابل لإعادة الاستخدام",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b0b0b",
-  "theme_color": "#D4A417",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "dir": "rtl",
   "lang": "ar",
   "icons": [
