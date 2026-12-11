@@ -352,4 +352,507 @@ export default function OrderTracking() {
 
   const remoteOrder = useMemo(() => {
     const list = Array.isArray(data) ? data : []
-    return list.find((o) => matchesOrderId
+    return list.find((o) => matchesOrderId(o, id)) || null
+  }, [data, id])
+
+  const order = useMemo(() => {
+    const base = remoteOrder || localOrder
+    if (!base && !deliveryRow) return null
+
+    const deliveryMapped = deliveryRow?.status ? mapDeliveryStatusToArabic(deliveryRow.status) : ''
+    const remoteMapped = remoteOrder?.status ? mapDeliveryStatusToArabic(remoteOrder.status) : ''
+    const baseMapped = base?.status ? mapDeliveryStatusToArabic(base.status) : ''
+
+    const hasCourierAssigned = Boolean(
+      deliveryRow?.courier_name || deliveryRow?.courierName || deliveryRow?.driver_name || deliveryRow?.driverName,
+    )
+
+    let finalStatus = remoteMapped || baseMapped || deliveryMapped || 'جديد'
+    if (deliveryMapped === 'مكتمل' || deliveryMapped === 'ملغي') {
+      finalStatus = deliveryMapped
+    } else if (
+      deliveryMapped === 'مع المندوب' &&
+      (hasCourierAssigned || remoteMapped === 'مع المندوب' || remoteMapped === 'قيد التحضير')
+    ) {
+      finalStatus = deliveryMapped
+    }
+
+    const courierName =
+      deliveryRow?.courier_name ||
+      deliveryRow?.courierName ||
+      deliveryRow?.driver_name ||
+      deliveryRow?.driverName ||
+      remoteOrder?.courierName ||
+      remoteOrder?.courier_name ||
+      base?.courierName ||
+      ''
+
+    const courierId =
+      deliveryRow?.courier_id ||
+      deliveryRow?.courierId ||
+      deliveryRow?.driver_id ||
+      deliveryRow?.driverId ||
+      remoteOrder?.courierId ||
+      remoteOrder?.courier_id ||
+      base?.courierId ||
+      ''
+
+    const directPhone =
+      deliveryRow?.courier_phone ||
+      deliveryRow?.courierPhone ||
+      deliveryRow?.driver_phone ||
+      deliveryRow?.driverPhone ||
+      deliveryRow?.courier_mobile ||
+      deliveryRow?.driver_mobile ||
+      remoteOrder?.courierPhone ||
+      remoteOrder?.courier_phone ||
+      base?.courierPhone ||
+      ''
+
+    const matchedPhone = directPhone || findCourierPhoneInList(courierDirectory, courierName, courierId)
+
+    return {
+      ...(base || {}),
+      ...(remoteOrder || {}),
+      id: remoteOrder?.id || base?.id || deliveryRow?.id || id,
+      orderNo:
+        remoteOrder?.orderNo ||
+        remoteOrder?.orderNumber ||
+        base?.orderNo ||
+        base?.orderNumber ||
+        String(deliveryRow?.code || deliveryRow?.order_no || deliveryRow?.order_number || '').replace(/^#?(?:BF|TM)-?/i, '') ||
+        id,
+      status: finalStatus,
+      deliveryStatus: deliveryRow?.status || remoteOrder?.deliveryStatus || base?.deliveryStatus || '',
+      courierName,
+      courierPhone: matchedPhone,
+      customerName:
+        remoteOrder?.customerName ||
+        remoteOrder?.customer?.name ||
+        base?.customerName ||
+        base?.customer?.name ||
+        deliveryRow?.customer ||
+        '',
+      customerPhone:
+        remoteOrder?.customerPhone ||
+        remoteOrder?.customer?.phone ||
+        base?.customerPhone ||
+        base?.customer?.phone ||
+        deliveryRow?.phone ||
+        '',
+      addressLine: remoteOrder?.addressLine || base?.addressLine || deliveryRow?.area || '',
+      total: remoteOrder?.total ?? base?.total ?? base?.totalAmount ?? Number(deliveryRow?.amount) ?? 0,
+      createdAt: remoteOrder?.createdAt || base?.createdAt || deliveryRow?.created_at || '',
+    }
+  }, [remoteOrder, localOrder, deliveryRow, courierDirectory, id])
+
+  const visibleSteps = useMemo(() => {
+    const baseSteps = Array.isArray(STATUS_STEPS) ? STATUS_STEPS : []
+    if (!order || !isPickupOrder(order)) return baseSteps
+    return baseSteps.filter((step) => !isDriverStep(step))
+  }, [order])
+
+  if (loading && !order) {
+    return (
+      <div className="max-w-md mx-auto w-full px-4 pt-20 text-center text-slate-500">
+        <Loader2 className="animate-spin mx-auto" size={26} />
+        <p className="mt-2 text-[13px]">جاري تحميل الطلب...</p>
+      </div>
+    )
+  }
+
+  if (!order) {
+    return (
+      <div className="max-w-md mx-auto w-full px-4 pt-16 pb-28 text-center">
+        <XCircle className="mx-auto text-rose-600" size={36} />
+        <h1 className="font-display gold-text text-2xl mt-3">لم نجد هذا الطلب</h1>
+        <p className="text-[13px] text-slate-500 mt-1.5">يمكنك مراجعة قائمة طلباتك أو العودة إلى الرئيسية وإرسال طلب جديد.</p>
+        <div className="flex gap-2 justify-center mt-5">
+          <Link to="/orders" className="btn-ghost px-4 py-2.5 text-[13px] font-bold">طلباتي</Link>
+          <Link to="/" className="btn-gold px-4 py-2.5 text-[13px]">الرئيسية</Link>
+        </div>
+      </div>
+    )
+  }
+
+  const orderNo = order.orderNo || order.orderNumber || order.id
+  const customerName = order.customer?.name || order.customerName || ''
+  const customerPhone = order.customer?.phone || order.customerPhone || ''
+  const district = order.address?.district || order.district || order.neighborhood || ''
+  const street = order.address?.street || order.street || ''
+  const isDeliveryOrder = !isPickupOrder(order)
+  const hasAddress = isDeliveryOrder && (district || street || order.addressLine)
+  const subtotalVal = Number(order.subtotal) || 0
+  const discountVal = Number(order.discount) || 0
+  const deliveryFeeVal = isDeliveryOrder ? (Number(order.deliveryFee) || 0) : 0
+  const totalVal = Number(order.total ?? order.totalAmount) || Math.max(0, subtotalVal - discountVal + deliveryFeeVal)
+
+  const meta = statusMeta(order.status)
+  const cancelled = normalizeText(order.status).includes('ملغي')
+  const normalizedOrderStatus = normalizeText(order.status)
+  const stepIndex = visibleSteps.findIndex((s) => normalizeText(s) === normalizedOrderStatus)
+  const progressPercent =
+    visibleSteps.length > 1 && stepIndex >= 0
+      ? Math.round((stepIndex / (visibleSteps.length - 1)) * 100)
+      : stepIndex === 0
+        ? 20
+        : 0
+
+  const deliveryStageIndex = getDeliveryStageIndex(order.status, order.deliveryStatus)
+  const deliveryStages = [
+    {
+      emoji: '📦',
+      title: 'تجهيز الطلب للمندوب',
+      activeHint: 'جاري تجهيز الطلب وتسليمه للمندوب',
+      doneHint: 'تم تجهيز الطلب للمندوب',
+    },
+    {
+      emoji: '🚚',
+      title: 'خروج المندوب في الطريق إليك',
+      activeHint: 'المندوب في الطريق إليك الآن',
+      doneHint: 'خرج المندوب بالطلب',
+    },
+    {
+      emoji: '🤝',
+      title: 'وصول المندوب وتسليم الطلب',
+      activeHint: 'تم تسليم الطلب بنجاح',
+      doneHint: 'تم تسليم الطلب',
+    },
+  ]
+  const message = buildOrderMessage(order, settings)
+  const numbers = Array.isArray(settings?.whatsapp) ? settings.whatsapp : []
+  const courierIntlPhone = toIntlPhone(order.courierPhone)
+  const formattedAddress = [district, street].filter(Boolean).join(' — ') || order.addressLine || ''
+  const paymentText = PAYMENT_LABEL[order.payment] || order.paymentLabel || order.paymentMethod || ''
+  const courierWhatsappMessage = [
+    `مرحباً ${order.courierName || ''}`,
+    `بخصوص الطلب رقم *#${orderNo}*.`,
+    formattedAddress ? `📍 العنوان: ${formattedAddress}` : '',
+    paymentText || totalVal > 0
+      ? `💳 الدفع: ${paymentText || 'عند الاستلام'}${totalVal > 0 ? ` — الإجمالي: *${money(totalVal)}*` : ''}`
+      : '',
+    order.location?.link ? `🗺️ الموقع على الخريطة: ${order.location.link}` : '',
+    'أود تأكيد وصف الباب أو تحديث الموقع لحضرتك:',
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  const copyOrderNo = async () => {
+    try {
+      await navigator.clipboard?.writeText(String(orderNo))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1600)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto w-full px-3 md:px-6 pt-4 pb-28 md:pb-12">
+      <div className="panel p-4 text-center relative overflow-hidden">
+        <div className="relative">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-50 px-3 py-1 text-[11.5px] font-bold text-emerald-700">
+            <Check size={13} strokeWidth={3} /> تم استلام طلبك
+          </div>
+          <div className="mt-2 text-[12px] text-slate-500">رقم الطلب</div>
+          <div className="flex items-center justify-center gap-2">
+            <div className="font-display gold-text text-4xl leading-tight">{orderNo}</div>
+            <button
+              type="button"
+              onClick={copyOrderNo}
+              className="h-8 w-8 rounded-full border border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 grid place-items-center"
+              aria-label="نسخ رقم الطلب"
+            >
+              {copied ? <Check size={14} className="text-emerald-700" /> : <Copy size={14} />}
+            </button>
+          </div>
+          {order.createdAt && (
+            <div className="text-[11px] text-slate-400 mt-1">{formatDate(order.createdAt)}</div>
+          )}
+          <span className={`inline-flex items-center gap-1.5 mt-2 rounded-full border px-3 py-1 text-[12px] font-bold ${meta.chip}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} /> {meta.label}
+          </span>
+          {order.courierName && (
+            <div className="mt-2 text-[11.5px] font-bold text-slate-800">
+              المندوب المسؤول: {order.courierName}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* حالة الطلب */}
+      {cancelled ? (
+        <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] font-medium text-rose-700">
+          تم إلغاء هذا الطلب. للاستفسار تواصل معنا على الأرقام الموجودة بالأسفل.
+        </div>
+      ) : (
+        <div className="panel p-3.5 mt-3">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="text-[12px] font-bold text-slate-600">مراحل الطلب</div>
+            {stepIndex >= 0 && (
+              <div className="text-[11px] font-bold text-slate-800">
+                المرحلة {stepIndex + 1} من {visibleSteps.length} • {progressPercent}%
+              </div>
+            )}
+          </div>
+
+          <div className="mb-3.5">
+            <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-slate-900 transition-all duration-500"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            {visibleSteps.map((s, i) => {
+              const done = stepIndex >= i
+              const current = stepIndex === i
+              const passed = stepIndex > i
+              const emoji = getStepEmoji(s)
+              return (
+                <div
+                  key={s}
+                  className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 border transition-all duration-300 ${
+                    current
+                      ? 'border-slate-900 bg-slate-100'
+                      : passed
+                        ? 'border-emerald-500/25 bg-emerald-50/60'
+                        : 'border-slate-200/80 bg-slate-50/50'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="text-[15px] leading-none" aria-hidden="true">
+                      {emoji}
+                    </span>
+                    <span
+                      className={`h-5 w-5 rounded-full grid place-items-center border text-[10px] font-extrabold transition-all duration-300 ${
+                        current
+                          ? 'border-slate-900 bg-slate-900 text-white scale-105'
+                          : done
+                            ? 'border-emerald-500/50 bg-emerald-100 text-emerald-800'
+                            : 'border-slate-300 text-slate-400'
+                      }`}
+                    >
+                      {done ? <Check size={11} strokeWidth={3.5} /> : i + 1}
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`text-[13px] font-bold leading-tight transition-colors ${
+                          current
+                            ? 'text-slate-900'
+                            : passed
+                              ? 'text-slate-800'
+                              : 'text-slate-400'
+                        }`}
+                      >
+                        {s}
+                      </span>
+                      {current && (
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-900 text-white shrink-0">
+                          المرحلة الحالية
+                        </span>
+                      )}
+                      {passed && (
+                        <span className="text-[10px] font-bold text-emerald-700 shrink-0">
+                          مكتملة
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          {isDeliveryOrder && (
+            <div className="mt-3 pt-3 border-t border-slate-200">
+              <div className="flex items-center gap-1.5 text-[12px] font-bold text-slate-900 mb-2.5">
+                <Truck size={14} /> مراحل التسليم والتوصيل
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {deliveryStages.map((stage, idx) => {
+                  const stageDone = deliveryStageIndex >= idx
+                  const stageCurrent = deliveryStageIndex === idx
+                  return (
+                    <div
+                      key={stage.title}
+                      className={`rounded-xl border p-2 text-right transition ${
+                        stageCurrent
+                          ? 'border-slate-900 bg-slate-100 text-slate-900'
+                          : stageDone
+                            ? 'border-emerald-500/30 bg-emerald-50/70 text-slate-800'
+                            : 'border-slate-200 bg-slate-50 text-slate-400'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <span className="text-[12px] leading-none" aria-hidden="true">
+                          {stage.emoji}
+                        </span>
+                        {stageCurrent && (
+                          <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-slate-900 text-white">
+                            الآن
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-bold leading-snug">{stage.title}</div>
+                      <div className="text-[10px] opacity-80 mt-0.5 leading-tight">
+                        {stageCurrent ? stage.activeHint : stageDone ? stage.doneHint : 'في الانتظار'}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* بيانات المندوب والتواصل */}
+      {isDeliveryOrder && (order.courierName || order.courierPhone) && (
+        <div className="panel p-3.5 mt-3">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex items-center gap-1.5 text-[12px] font-bold text-slate-900">
+              <UserCheck size={14} /> بيانات المندوب والتواصل
+            </div>
+            <span className="text-[10.5px] text-slate-500">لتأكيد وصف الباب أو الموقع</span>
+          </div>
+
+          <div className="space-y-1 text-[12.5px]">
+            {order.courierName && (
+              <div className="flex justify-between">
+                <span className="text-slate-500">اسم المندوب</span>
+                <span className="font-bold text-slate-900">{order.courierName}</span>
+              </div>
+            )}
+            {order.courierPhone && (
+              <div className="flex justify-between">
+                <span className="text-slate-500">جوال المندوب</span>
+                <span className="font-bold text-slate-900" dir="ltr">{order.courierPhone}</span>
+              </div>
+            )}
+          </div>
+
+          {courierIntlPhone ? (
+            <div className="grid grid-cols-2 gap-2 mt-2.5">
+              <a
+                href={`tel:${order.courierPhone}`}
+                className="btn-ghost py-2 text-[12px] font-bold flex items-center justify-center gap-1.5"
+              >
+                <Phone size={13} /> اتصال بالمندوب
+              </a>
+              <button
+                type="button"
+                onClick={() => share.whatsapp(courierIntlPhone, courierWhatsappMessage)}
+                className="btn-gold py-2 text-[12px] flex items-center justify-center gap-1.5"
+              >
+                <MessageCircle size={13} /> واتساب المندوب
+              </button>
+            </div>
+          ) : (
+            <div className="mt-2 rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-[11px] text-slate-500">
+              رقم جوال المندوب غير مسجل في النظام حالياً؛ يمكنك التواصل عبر أرقام التواصل بالأسفل لتأكيد وصف الموقع أو الباب.
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* تفاصيل الطلب */}
+      <div className="panel p-3.5 mt-3">
+        <div className="flex items-center justify-between mb-2">
+          <div className="text-[12px] font-bold text-slate-600">تفاصيل الطلب</div>
+          <span className="text-[11px] text-slate-400">{ORDER_TYPE_LABEL[order.orderType] || order.orderType}</span>
+        </div>
+        <div className="space-y-1.5">
+          {(order.items || []).map((it, i) => (
+            <div key={i} className="flex justify-between gap-2 text-[12.5px]">
+              <div className="min-w-0">
+                <span className="font-bold text-slate-900">{it.name}</span>
+                {it.optionLabel && <span className="text-slate-500"> — {it.optionLabel}</span>}
+                <span className="text-slate-500"> × {it.qty}</span>
+                {it.notes && <div className="text-[10.5px] text-slate-400">{it.notes}</div>}
+              </div>
+              <span className="text-slate-900 font-bold shrink-0">
+                {Number(it.price) > 0 ? money(Number(it.price) * (Number(it.qty) || 1)) : '—'}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="h-px bg-slate-200 my-2" />
+        <div className="space-y-1 text-[12.5px]">
+          <div className="flex justify-between text-slate-600"><span>المجموع</span><span>{money(subtotalVal)}</span></div>
+          {discountVal > 0 && <div className="flex justify-between text-emerald-700 font-bold"><span>الخصم</span><span>-{money(discountVal)}</span></div>}
+          {isDeliveryOrder && <div className="flex justify-between text-slate-600"><span>التوصيل</span><span>{money(deliveryFeeVal)}</span></div>}
+          <div className="flex justify-between items-center pt-1">
+            <span className="font-bold text-slate-900">الإجمالي</span>
+            <span className="text-lg font-extrabold gold-text">{money(totalVal)}</span>
+          </div>
+          <div className="text-[11px] text-slate-400">طريقة الدفع: {PAYMENT_LABEL[order.payment] || order.paymentLabel || order.paymentMethod}</div>
+        </div>
+      </div>
+
+      {/* العنوان والموقع */}
+      <div className="panel p-3.5 mt-3 text-[12.5px] space-y-1">
+        <div className="text-[12px] font-bold text-slate-600 mb-1">بيانات الاستلام</div>
+        {customerName && (
+          <div className="flex justify-between"><span className="text-slate-500">الاسم</span><span className="font-medium text-slate-900">{customerName}</span></div>
+        )}
+        {customerPhone && (
+          <div className="flex justify-between">
+            <span className="text-slate-500">الجوال</span>
+            <a href={`tel:${customerPhone}`} className="text-slate-900 font-bold inline-flex items-center gap-1" dir="ltr">
+              <Phone size={11} /> {customerPhone}
+            </a>
+          </div>
+        )}
+        {hasAddress && (
+          <>
+            {district && (
+              <div className="flex justify-between"><span className="text-slate-500">الحي</span><span className="text-slate-900">{district}</span></div>
+            )}
+            {(street || order.addressLine) && (
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500 shrink-0">الشارع</span>
+                <span className="text-left text-slate-900">{street || order.addressLine}</span>
+              </div>
+            )}
+          </>
+        )}
+        {order.location?.link && (
+          <a href={order.location.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-slate-900 font-bold text-[12px] mt-1">
+            <MapPin size={13} /> عرض موقع العميل على الخريطة
+          </a>
+        )}
+        {order.notes && <div className="text-[11.5px] text-slate-500 pt-1">ملاحظات: {order.notes}</div>}
+      </div>
+
+      {/* إرسال واتساب */}
+      {numbers.length > 0 && (
+        <div className="panel p-3.5 mt-3">
+          <div className="text-[12px] font-bold text-slate-600 mb-2">أرسل تفاصيل الطلب عبر واتساب</div>
+          <div className="space-y-2">
+            {numbers.map((n, i) => (
+              <button
+                key={`${n}-${i}`}
+                type="button"
+                onClick={() => share.whatsapp(n, message)}
+                className="btn-gold w-full py-2.5 text-[13px] flex items-center justify-center gap-2"
+              >
+                <MessageCircle size={15} /> واتساب {numbers.length > 1 ? `(${i + 1})` : ''}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-4 text-center">
+        <Link to="/orders" className="btn-ghost inline-flex items-center justify-center px-5 py-2.5 text-[13px] font-bold">
+          عرض جميع طلباتي
+        </Link>
+      </div>
+    </div>
+  )
+}
