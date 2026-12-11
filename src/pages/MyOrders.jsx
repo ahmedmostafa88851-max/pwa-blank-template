@@ -4,8 +4,8 @@ import { ReceiptText, ChevronLeft, Loader2, AlertCircle, User, Phone, MapPin, Ch
 import { useLiveShared } from '../lib/useLive'
 import { statusMeta, money, formatDate, ORDER_TYPE_LABEL } from '../constants'
 
-const LOCAL_ORDERS_KEY = 'fakhama_local_orders_v1'
-const CUSTOMER_PROFILE_KEY = 'fakhama_customer_profile_v1'
+const LOCAL_ORDERS_KEY = 'template_local_orders_v1'
+const CUSTOMER_PROFILE_KEY = 'template_customer_profile_v1'
 
 function readLocalOrders() {
   try {
@@ -132,22 +132,22 @@ export default function MyOrders() {
     <div className="max-w-2xl mx-auto w-full px-3 md:px-6 pt-4 pb-28 md:pb-12">
       <div className="flex items-center justify-between mb-3">
         <h1 className="font-display gold-text text-2xl">حسابي وطلباتي</h1>
-        <span className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-[11.5px] font-bold text-primary">
+        <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11.5px] font-bold text-slate-800">
           {orders.length} طلب
         </span>
       </div>
 
       {/* قسم بيانات حسابي السريع */}
-      <div className="panel p-3.5 mb-4 border border-primary/25">
+      <div className="panel p-3.5 mb-4">
         <div className="flex items-center justify-between gap-2 mb-2.5">
-          <div className="flex items-center gap-1.5 text-[13px] font-bold text-primary">
+          <div className="flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
             <User size={15} /> بيانات حسابي السريع
           </div>
           {!editingProfile && hasSavedProfile && (
             <button
               type="button"
               onClick={() => setEditingProfile(true)}
-              className="inline-flex items-center gap-1 text-[11.5px] font-bold text-white/70 hover:text-primary"
+              className="inline-flex items-center gap-1 text-[11.5px] font-bold text-slate-600 hover:text-slate-900"
             >
               <Edit3 size={12} /> تعديل البيانات
             </button>
@@ -155,7 +155,7 @@ export default function MyOrders() {
         </div>
 
         {profileSavedToast && (
-          <div className="mb-2.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1.5 text-[11.5px] font-bold text-emerald-300 flex items-center gap-1.5">
+          <div className="mb-2.5 rounded-lg border border-emerald-500/30 bg-emerald-50 px-2.5 py-1.5 text-[11.5px] font-bold text-emerald-700 flex items-center gap-1.5">
             <Check size={13} strokeWidth={3} /> تم حفظ بياناتك بنجاح لتسهيل طلباتك القادمة
           </div>
         )}
@@ -164,47 +164,47 @@ export default function MyOrders() {
           <form onSubmit={handleSaveProfile} className="space-y-2.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] text-white/50 mb-1">الاسم</label>
+                <label className="block text-[11px] text-slate-500 mb-1">الاسم</label>
                 <input
                   type="text"
                   value={profile.name}
                   onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))}
-                  placeholder="مثال: أحمد محمد"
-                  className="w-full rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-[12.5px] text-white placeholder:text-white/25 focus:border-primary/60 focus:outline-none"
+                  placeholder="الاسم الكامل"
+                  className="field"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-white/50 mb-1">رقم الجوال</label>
+                <label className="block text-[11px] text-slate-500 mb-1">رقم الجوال</label>
                 <input
                   type="tel"
                   dir="ltr"
                   value={profile.phone}
                   onChange={(e) => setProfile((p) => ({ ...p, phone: e.target.value }))}
                   placeholder="05xxxxxxxx"
-                  className="w-full rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-[12.5px] text-white text-right placeholder:text-white/25 focus:border-primary/60 focus:outline-none"
+                  className="field text-right"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] text-white/50 mb-1">الحي</label>
+                <label className="block text-[11px] text-slate-500 mb-1">الحي</label>
                 <input
                   type="text"
                   value={profile.district}
                   onChange={(e) => setProfile((p) => ({ ...p, district: e.target.value }))}
                   placeholder="اسم الحي"
-                  className="w-full rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-[12.5px] text-white placeholder:text-white/25 focus:border-primary/60 focus:outline-none"
+                  className="field"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-white/50 mb-1">الشارع / وصف المنزل</label>
+                <label className="block text-[11px] text-slate-500 mb-1">الشارع / وصف الموقع</label>
                 <input
                   type="text"
                   value={profile.street}
                   onChange={(e) => setProfile((p) => ({ ...p, street: e.target.value }))}
                   placeholder="اسم الشارع أو علامة مميزة"
-                  className="w-full rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-[12.5px] text-white placeholder:text-white/25 focus:border-primary/60 focus:outline-none"
+                  className="field"
                 />
               </div>
             </div>
@@ -229,7 +229,7 @@ export default function MyOrders() {
                     setProfile(readCustomerProfile())
                     setEditingProfile(false)
                   }}
-                  className="text-[11.5px] text-white/45 hover:text-white px-2 py-1"
+                  className="text-[11.5px] text-slate-500 hover:text-slate-900 px-2 py-1"
                 >
                   إلغاء
                 </button>
@@ -240,24 +240,24 @@ export default function MyOrders() {
           <div className="space-y-1.5 text-[12.5px]">
             {profile.name && (
               <div className="flex items-center justify-between">
-                <span className="text-white/45">الاسم</span>
-                <span className="font-bold text-white/90">{profile.name}</span>
+                <span className="text-slate-500">الاسم</span>
+                <span className="font-bold text-slate-900">{profile.name}</span>
               </div>
             )}
             {profile.phone && (
               <div className="flex items-center justify-between">
-                <span className="text-white/45">الجوال</span>
-                <span className="font-bold text-primary inline-flex items-center gap-1" dir="ltr">
+                <span className="text-slate-500">الجوال</span>
+                <span className="font-bold text-slate-900 inline-flex items-center gap-1" dir="ltr">
                   <Phone size={11} /> {profile.phone}
                 </span>
               </div>
             )}
             {(profile.district || profile.street) && (
               <div className="flex items-center justify-between gap-3">
-                <span className="text-white/45 shrink-0 inline-flex items-center gap-1">
-                  <MapPin size={11} className="text-primary" /> العنوان
+                <span className="text-slate-500 shrink-0 inline-flex items-center gap-1">
+                  <MapPin size={11} className="text-slate-500" /> العنوان
                 </span>
-                <span className="text-white/85 text-left truncate">
+                <span className="text-slate-800 text-left truncate">
                   {[profile.district, profile.street].filter(Boolean).join(' — ')}
                 </span>
               </div>
@@ -268,32 +268,32 @@ export default function MyOrders() {
 
       {/* عنوان سجل الطلبات */}
       <div className="flex items-center justify-between mb-2">
-        <h2 className="text-[13px] font-bold text-white/65">سجل طلباتك</h2>
+        <h2 className="text-[13px] font-bold text-slate-600">سجل طلباتك</h2>
       </div>
 
       {loading && !orders.length && (
-        <div className="pt-12 text-center text-white/40">
+        <div className="pt-12 text-center text-slate-500">
           <Loader2 className="animate-spin mx-auto" size={24} />
           <p className="mt-2 text-[12.5px]">جاري تحميل طلباتك...</p>
         </div>
       )}
 
       {!loading && error && !orders.length && (
-        <div className="panel p-4 mt-3 flex items-center gap-2.5 border-rose-400/35 bg-rose-500/10 text-rose-200 text-[12.5px]">
-          <AlertCircle size={18} className="text-rose-300 shrink-0" />
+        <div className="panel p-4 mt-3 flex items-center gap-2.5 border-rose-200 bg-rose-50 text-rose-700 text-[12.5px] font-medium">
+          <AlertCircle size={18} className="text-rose-600 shrink-0" />
           <span>تعذر تحميل سجل الطلبات حاليًا، حاول التحديث بعد قليل.</span>
         </div>
       )}
 
       {!loading && !error && !orders.length && (
         <div className="panel p-6 text-center mt-2">
-          <ReceiptText className="mx-auto text-primary/70" size={34} />
+          <ReceiptText className="mx-auto text-slate-500" size={34} />
           <h2 className="font-display gold-text text-xl mt-3">لا توجد طلبات بعد</h2>
-          <p className="text-[12.5px] text-white/45 mt-1.5">
-            اطلب من منيو بيت الفخامة وستظهر طلباتك هنا مع حالة كل طلب.
+          <p className="text-[12.5px] text-slate-500 mt-1.5">
+            ابدأ بإرسال طلبك الأول وستظهر طلباتك هنا مع حالة كل طلب.
           </p>
           <Link to="/" className="btn-gold inline-flex px-5 py-2.5 mt-4 text-[13px]">
-            تصفح المنيو
+            استعراض العناصر
           </Link>
         </div>
       )}
@@ -312,9 +312,9 @@ export default function MyOrders() {
             <Link
               key={targetId}
               to={`/order/${targetId}`}
-              className="panel p-3 flex items-center gap-3 hover:border-primary/45 transition-colors"
+              className="panel p-3 flex items-center gap-3 hover:border-slate-400 transition-colors"
             >
-              <div className="h-11 w-11 shrink-0 grid place-items-center rounded-xl bg-primary/12 border border-primary/30 text-primary font-display text-[15px]">
+              <div className="h-11 w-11 shrink-0 grid place-items-center rounded-xl bg-slate-100 border border-slate-200 text-slate-900 font-display text-[15px]">
                 {orderNo}
               </div>
               <div className="flex-1 min-w-0">
@@ -323,18 +323,18 @@ export default function MyOrders() {
                     <span className={`h-1 w-1 rounded-full ${meta.dot}`} /> {meta.label}
                   </span>
                   {o.createdAt && (
-                    <span className="text-[10.5px] text-white/35">{formatDate(o.createdAt)}</span>
+                    <span className="text-[10.5px] text-slate-400">{formatDate(o.createdAt)}</span>
                   )}
                 </div>
-                <div className="text-[12px] text-white/60 mt-0.5 truncate">
-                  {ORDER_TYPE_LABEL[o.orderType] || o.orderType || 'طلب'} • {itemsCount} قطعة
+                <div className="text-[12px] text-slate-600 mt-0.5 truncate">
+                  {ORDER_TYPE_LABEL[o.orderType] || o.orderType || 'طلب'} • {itemsCount} عنصر
                 </div>
               </div>
               <div className="text-left shrink-0 flex items-center gap-1">
-                <div className="text-[13px] font-extrabold text-primary">
+                <div className="text-[13px] font-extrabold text-slate-900">
                   {totalVal > 0 ? money(totalVal) : 'عند التأكيد'}
                 </div>
-                <ChevronLeft size={15} className="text-white/30" />
+                <ChevronLeft size={15} className="text-slate-400" />
               </div>
             </Link>
           )
@@ -342,4 +342,4 @@ export default function MyOrders() {
       </div>
     </div>
   )
-    }
+}
