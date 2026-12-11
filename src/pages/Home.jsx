@@ -148,6 +148,8 @@ export default function Home() {
 
   const displayName = settings?.restaurantName || settings?.brandName || BRAND.name
   const displayTagline = settings?.tagline || BRAND.tagline
+  const phones = Array.isArray(settings?.phones) ? settings.phones.filter(Boolean) : []
+  const whatsappList = Array.isArray(settings?.whatsapp) ? settings.whatsapp.filter(Boolean) : []
   const firstCatKey = CATEGORIES[0]?.key
 
   return (
@@ -444,4 +446,109 @@ export default function Home() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
             <div>
               <div className="font-display gold-text text-xl md:text-2xl mb-2">{displayName}</div>
-              <p className="text-[11.5px] text-slate-500 mb-3">{displayTag
+              <p className="text-[11.5px] text-slate-500 mb-3">{displayTagline}</p>
+              <div className="space-y-2 text-[12px] text-slate-700">
+                {settings?.address && (
+                  <div className="flex items-start gap-2">
+                    <MapPin size={14} className="text-slate-500 shrink-0 mt-0.5" />
+                    <span>{settings.address}</span>
+                  </div>
+                )}
+                {settings?.workHours && (
+                  <div className="flex items-start gap-2">
+                    <Briefcase size={14} className="text-slate-500 shrink-0 mt-0.5" />
+                    <span>{settings.workHours}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[12.5px] font-extrabold text-slate-900 mb-2.5">التواصل السريع</div>
+              <div className="space-y-2 text-[12px]">
+                {phones.map((p, idx) => (
+                  <a
+                    key={`${p}-${idx}`}
+                    href={`tel:${String(p).replace(/[^\d+]/g, '')}`}
+                    className="flex items-center gap-2 text-slate-700 hover:text-slate-900 font-bold"
+                    dir="ltr"
+                  >
+                    <Phone size={13} className="text-slate-500 shrink-0" />
+                    <span>{p}</span>
+                  </a>
+                ))}
+                {whatsappList.map((w, idx) => (
+                  <a
+                    key={`${w}-${idx}`}
+                    href={`https://wa.me/${String(w).replace(/\D/g, '')}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-2 text-slate-700 hover:text-slate-900 font-bold"
+                    dir="ltr"
+                  >
+                    <Phone size={13} className="text-emerald-600 shrink-0" />
+                    <span>واتساب: {w}</span>
+                  </a>
+                ))}
+                {!phones.length && !whatsappList.length && (
+                  <p className="text-slate-500 text-[11.5px]">يمكنك تخصيص أرقام التواصل من الإعدادات.</p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[12.5px] font-extrabold text-slate-900 mb-2.5">روابط سريعة</div>
+              <div className="flex flex-wrap gap-2 text-[12px]">
+                <button
+                  type="button"
+                  onClick={() => navigate('/offers')}
+                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                >
+                  العروض
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/buffets')}
+                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                >
+                  الباقات والخدمات
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/orders')}
+                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                >
+                  طلباتي
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/booking')}
+                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                >
+                  حجز باقة
+                </button>
+                {isOwner && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/admin')}
+                    className="rounded-full border border-slate-300 bg-slate-900 px-3 py-1.5 font-bold text-white hover:bg-slate-800"
+                  >
+                    لوحة التحكم
+                  </button>
+                )}
+              </div>
+              {IMAGE_CREDITS && (
+                <p className="text-[10.5px] text-slate-400 mt-4 leading-relaxed">{IMAGE_CREDITS}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-6 pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span>© {new Date().getFullYear()} {displayName}. جميع الحقوق محفوظة.</span>
+            <span>قالب تطبيق ويب تقدمي (PWA)</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  )
+}
