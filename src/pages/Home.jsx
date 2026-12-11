@@ -3,10 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import {
-  Bike, Drumstick, Beef, Soup, Salad, CakeSlice, CupSoda, Wallet, ShieldCheck, Sparkles, Flame, Info,
-  ArrowUp, ChevronUp, Phone, MapPin, UtensilsCrossed, CreditCard, Search, X,
+  Bike, LayoutGrid, Layers, Sparkles, Flame, Info,
+  ArrowUp, ChevronUp, Phone, MapPin, Briefcase, CreditCard, Search, X,
 } from 'lucide-react'
-import { BRAND, CATEGORIES, CATEGORY_IMAGES, IMAGE_CREDITS, customLogo, CHICKEN_BASE_SIZES } from '../constants'
+import { BRAND, CATEGORIES, CATEGORY_IMAGES, IMAGE_CREDITS, customLogo } from '../constants'
 import { useSettings, useMenu, useBanners } from '../hooks/useSite'
 import { auth } from '../lib/auth'
 import PromoSlider from '../components/PromoSlider'
@@ -17,11 +17,10 @@ import SmartImage from '../components/SmartImage'
 import RoyalSplash from '../components/RoyalSplash'
 
 const ICONS = {
-  drumstick: Drumstick, beef: Beef, flame: Flame, soup: Soup,
-  salad: Salad, cake: CakeSlice, cup: CupSoda,
+  grid: LayoutGrid, layers: Layers, flame: Flame, sparkles: Sparkles,
 }
 
-const HERO_FACADE_IMAGE = '/hero-facade.png'
+const HERO_FACADE_IMAGE = ''
 
 function normalizeAssetPath(val) {
   if (!val || typeof val !== 'string') return ''
@@ -53,10 +52,10 @@ export default function Home() {
   const [query, setQuery] = useState('')
   const cleanQuery = query.trim().toLowerCase()
 
-  const heroImageSrc = HERO_FACADE_IMAGE
+  const heroImageSrc = normalizeAssetPath(settings?.coverImage) || HERO_FACADE_IMAGE
   const logoUrl = normalizeAssetPath(customLogo(settings) || settings?.logo)
 
-  const [active, setActive] = useState(CATEGORIES[0].key)
+  const [active, setActive] = useState(CATEGORIES[0]?.key || '')
   const barRef = useRef(null)
   const rootRef = useRef(null)
   const stickyRef = useRef(null)
@@ -115,8 +114,8 @@ export default function Home() {
 
   useEffect(() => {
     const onJump = (e) => { if (e?.detail) scrollToCat(e.detail) }
-    window.addEventListener('fakhama-jump-cat', onJump)
-    return () => window.removeEventListener('fakhama-jump-cat', onJump)
+    window.addEventListener('template-jump-cat', onJump)
+    return () => window.removeEventListener('template-jump-cat', onJump)
   }, [scrollToCat])
 
   const groupedCategories = useMemo(() => {
@@ -144,8 +143,12 @@ export default function Home() {
     if (custom) return custom
     const list = CATEGORY_IMAGES[key] || []
     if (list.length) return list[idx % list.length]
-    return CATEGORIES.find((c) => c.key === key)?.image
+    return CATEGORIES.find((c) => c.key === key)?.image || ''
   }, [settings?.categoryImages])
+
+  const displayName = settings?.restaurantName || settings?.brandName || BRAND.name
+  const displayTagline = settings?.tagline || BRAND.tagline
+  const firstCatKey = CATEGORIES[0]?.key
 
   return (
     <div
@@ -153,33 +156,37 @@ export default function Home() {
       style={{ overflowAnchor: 'none', overscrollBehaviorY: 'auto' }}
       className="max-w-6xl mx-auto w-full px-3 md:px-8 pt-2 md:pt-4 pb-32 md:pb-12"
     >
-      {/* الشاشة الافتتاحية الملكية */}
+      {/* الشاشة الافتتاحية */}
       <RoyalSplash />
 
       {/* البطاقة الرئيسية */}
-      <section className="relative isolate overflow-hidden rounded-3xl border border-primary/30 bg-[#08080a] rise shadow-[0_24px_65px_-30px_rgba(212,164,23,0.32)]">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat brightness-[1.06] saturate-[1.08]"
-          style={{
-            backgroundImage: `url(${heroImageSrc})`,
-            backgroundSize: '100% auto',
-            backgroundPosition: 'center 18%',
-          }}
-        />
-        <img
-          src={heroImageSrc}
-          alt={settings?.restaurantName || BRAND.name}
-          loading="eager"
-          decoding="sync"
-          className="sr-only"
-        />
+      <section className="relative isolate overflow-hidden rounded-3xl border border-slate-200 bg-white rise shadow-sm">
+        {heroImageSrc && (
+          <>
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-20"
+              style={{
+                backgroundImage: `url(${heroImageSrc})`,
+                backgroundSize: 'cover',
+                backgroundPosition: settings?.coverPosition || 'center',
+              }}
+            />
+            <img
+              src={heroImageSrc}
+              alt={displayName}
+              loading="eager"
+              decoding="sync"
+              className="sr-only"
+            />
+          </>
+        )}
 
         <div
           className="absolute inset-0 z-[1] pointer-events-none"
           style={{
             background:
-              'linear-gradient(180deg, rgba(8,8,10,0.04) 0%, rgba(8,8,10,0.14) 30%, rgba(8,8,10,0.58) 50%, rgba(8,8,10,0.90) 68%, rgba(8,8,10,0.99) 100%)',
+              'linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(248,250,252,0.96) 100%)',
           }}
         />
 
@@ -187,52 +194,54 @@ export default function Home() {
           <button
             type="button"
             onClick={() => navigate('/booking?type=buffet')}
-            className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/50 bg-gradient-to-l from-[#f6e3a6] via-[#dcae2e] to-[#bf8c0c] px-3 py-1 text-[10.5px] sm:text-[11px] font-extrabold text-[#17130a] shadow-[0_8px_22px_-8px_rgba(212,164,23,0.9)] active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-900 px-3 py-1 text-[10.5px] sm:text-[11px] font-extrabold text-white shadow-sm active:scale-95"
           >
             <Sparkles size={12} />
-            حجز بوفيهات
+            حجز باقة
           </button>
         </div>
 
-        <div className="relative z-[2] pt-14 sm:pt-16 md:pt-20 px-3 pb-3.5 md:px-8 md:pb-5">
+        <div className="relative z-[2] pt-6 sm:pt-8 md:pt-10 px-3 pb-4 md:px-8 md:pb-6">
           <div className="mx-auto w-full max-w-xl rounded-3xl px-3 pt-0.5 pb-1.5 md:px-6 md:pb-3">
             <div className="flex flex-col items-center text-center">
               {logoUrl ? (
                 <SmartImage
                   src={logoUrl}
-                  alt={settings?.restaurantName || BRAND.name}
-                  className="h-16 w-16 sm:h-18 sm:w-18 md:h-24 md:w-24 rounded-full object-cover ring-2 ring-primary/50 shadow-[0_0_46px_-10px_rgba(212,164,23,0.85)]"
+                  alt={displayName}
+                  className="h-16 w-16 sm:h-18 sm:w-18 md:h-24 md:w-24 rounded-full object-cover ring-2 ring-slate-200 shadow-sm"
                 />
               ) : (
                 <LogoMark className="h-16 w-16 sm:h-18 sm:w-18 md:h-24 md:w-24" />
               )}
 
-              <h1 className="font-display gold-text text-[24px] sm:text-[27px] md:text-5xl mt-1.5 leading-tight drop-shadow-[0_4px_18px_rgba(0,0,0,0.98)]">
-                {settings?.restaurantName || BRAND.name}
+              <h1 className="font-display gold-text text-[24px] sm:text-[27px] md:text-5xl mt-1.5 leading-tight">
+                {displayName}
               </h1>
-              <p className="text-[11px] sm:text-[12px] md:text-sm text-white/80 mt-0.5 [text-shadow:0_1px_8px_rgba(0,0,0,0.95)]">
-                {settings?.tagline || BRAND.tagline}
+              <p className="text-[11px] sm:text-[12px] md:text-sm text-slate-600 mt-0.5">
+                {displayTagline}
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
                 <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${
                   open
-                    ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300'
-                    : 'border-rose-400/40 bg-rose-400/10 text-rose-300'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700'
+                    : 'border-rose-500/30 bg-rose-500/10 text-rose-700'
                 }`}>
-                  <span className={`h-1.5 w-1.5 rounded-full ${open ? 'bg-emerald-400 pulse-dot' : 'bg-rose-400'}`} />
-                  {open ? 'مفتوح الآن لاستقبال الطلبات' : 'مغلق حاليًا'}
+                  <span className={`h-1.5 w-1.5 rounded-full ${open ? 'bg-emerald-600 pulse-dot' : 'bg-rose-600'}`} />
+                  {open ? 'متاح الآن' : 'مغلق حاليًا'}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-[10.5px] text-white/75">
-                  <Bike size={12} /> توصيل {settings?.deliveryTime}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-[10.5px] text-white/75">
-                  <Wallet size={12} /> دفع عند الاستلام
+                {settings?.deliveryTime && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[10.5px] text-slate-600">
+                    <Bike size={12} /> {settings.deliveryTime}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[10.5px] text-slate-600">
+                  <CreditCard size={12} /> خيارات دفع مرنة
                 </span>
               </div>
 
               {!open && (
-                <p className="mt-2 text-[12px] text-rose-300/90 bg-rose-500/12 border border-rose-400/25 rounded-xl px-3 py-1">
+                <p className="mt-2 text-[12px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-1">
                   {settings?.closedMessage}
                 </p>
               )}
@@ -240,17 +249,17 @@ export default function Home() {
               <div className="flex items-center gap-2 mt-3 w-full max-w-sm">
                 <button
                   type="button"
-                  onClick={() => scrollToCat('chicken')}
+                  onClick={() => firstCatKey && scrollToCat(firstCatKey)}
                   className="btn-gold flex-1 py-2.5 text-[13px] sm:text-[13.5px] active:scale-[0.98]"
                 >
-                  تصفح المنيو
+                  استعراض الأقسام
                 </button>
                 <button
                   type="button"
-                  onClick={() => navigate('/booking?type=buffet')}
-                  className="btn-ghost flex-1 py-2.5 text-[13px] sm:text-[13.5px] font-bold flex items-center justify-center gap-1.5 bg-[#08080a]/80 border-primary/35 text-amber-300 active:scale-[0.98]"
+                  onClick={() => navigate('/buffets')}
+                  className="btn-ghost flex-1 py-2.5 text-[13px] sm:text-[13.5px] font-bold flex items-center justify-center gap-1.5 active:scale-[0.98]"
                 >
-                  <Sparkles size={14} /> بوفيه وسفر ملكية
+                  <Sparkles size={14} /> الباقات والخدمات
                 </button>
               </div>
             </div>
@@ -267,7 +276,7 @@ export default function Home() {
       <div
         ref={stickyRef}
         style={{ overflowAnchor: 'none' }}
-        className="sticky top-0 z-30 mt-3 md:mt-5 border-y border-primary/25 bg-[#08080a] shadow-[0_16px_32px_-26px_rgba(0,0,0,1)]"
+        className="sticky top-0 z-30 mt-3 md:mt-5 border-y border-slate-200 bg-white/95 backdrop-blur-md shadow-xs"
       >
         <div className="relative">
           <div
@@ -276,7 +285,7 @@ export default function Home() {
             className="flex gap-2 overflow-x-auto no-scrollbar px-3 md:px-6 py-2.5"
           >
             {CATEGORIES.map((c) => {
-              const Icon = ICONS[c.icon] || Drumstick
+              const Icon = ICONS[c.icon] || LayoutGrid
               const isActive = !cleanQuery && active === c.key
               return (
                 <button
@@ -287,8 +296,8 @@ export default function Home() {
                   aria-current={isActive ? 'true' : undefined}
                   className={`shrink-0 inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-[12px] font-bold whitespace-nowrap ${
                     isActive
-                      ? 'bg-gradient-to-l from-[#f6e3a6] via-[#dcae2e] to-[#bf8c0c] text-[#17130a] ring-1 ring-[#f8e7b0]/60 shadow-[0_8px_22px_-10px_rgba(212,164,23,0.95)]'
-                      : 'border border-white/12 bg-[#141418] text-white/75 hover:text-primary hover:border-primary/45'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'border border-slate-200 bg-slate-50 text-slate-700 hover:text-slate-900 hover:border-slate-300'
                   }`}
                 >
                   <Icon size={14} strokeWidth={2.5} />
@@ -297,21 +306,21 @@ export default function Home() {
               )
             })}
           </div>
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#08080a] to-transparent" />
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-[#08080a] to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-white to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-white to-transparent" />
         </div>
-        <div className="h-[2px] w-full gold-line opacity-70" />
+        <div className="h-[1px] w-full gold-line opacity-80" />
       </div>
 
-      {/* بحث سريع داخل المنيو */}
+      {/* بحث سريع */}
       <div className="mt-4 flex items-center gap-2">
         <div className="relative flex-1">
-          <Search size={15} className="absolute top-1/2 -translate-y-1/2 right-3 text-primary/70 pointer-events-none" />
+          <Search size={15} className="absolute top-1/2 -translate-y-1/2 right-3 text-slate-400 pointer-events-none" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث عن طبق... مندي، مظبي، حنيذ، إيدام، مشويات"
+            placeholder="ابحث عن عنصر أو خدمة..."
             className="field pr-9 pl-9 py-2 text-[12.5px]"
           />
           {query && (
@@ -319,14 +328,14 @@ export default function Home() {
               type="button"
               onClick={() => setQuery('')}
               aria-label="مسح البحث"
-              className="absolute top-1/2 -translate-y-1/2 left-2.5 h-6 w-6 grid place-items-center rounded-full text-white/50 hover:text-white"
+              className="absolute top-1/2 -translate-y-1/2 left-2.5 h-6 w-6 grid place-items-center rounded-full text-slate-400 hover:text-slate-700"
             >
               <X size={14} />
             </button>
           )}
         </div>
         {cleanQuery && (
-          <span className="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary">
+          <span className="shrink-0 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700">
             {searchResultsCount} نتيجة
           </span>
         )}
@@ -335,20 +344,20 @@ export default function Home() {
       {loading && !menu.length && (
         <div className="mt-6 space-y-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-24 rounded-2xl bg-white/[0.04] animate-pulse" />
+            <div key={i} className="h-24 rounded-2xl bg-slate-200/70 animate-pulse" />
           ))}
         </div>
       )}
 
       {cleanQuery && searchResultsCount === 0 && (
         <div className="panel p-6 mt-6 text-center">
-          <p className="text-[13.5px] font-bold text-white/75">لا توجد أطباق مطابقة لبحثك «{query.trim()}»</p>
+          <p className="text-[13.5px] font-bold text-slate-700">لا توجد عناصر مطابقة لبحثك «{query.trim()}»</p>
           <button
             type="button"
             onClick={() => setQuery('')}
             className="btn-ghost px-4 py-2 mt-3 text-[12px] font-bold"
           >
-            عرض كامل المنيو
+            عرض جميع الأقسام
           </button>
         </div>
       )}
@@ -357,7 +366,7 @@ export default function Home() {
       {groupedCategories.map((c, idxCat) => {
         const items = c.items
         if (!items.length) return null
-        const Icon = ICONS[c.icon] || Drumstick
+        const Icon = ICONS[c.icon] || LayoutGrid
         const prevCat = idxCat > 0 ? CATEGORIES[idxCat - 1] : null
         return (
           <section
@@ -367,40 +376,35 @@ export default function Home() {
             className="mt-10 md:mt-14 scroll-mt-[72px]"
           >
             <div className="flex items-center gap-2 mb-3">
-              <span className="h-9 w-9 grid place-items-center rounded-xl bg-primary/12 border border-primary/30 text-primary">
+              <span className="h-9 w-9 grid place-items-center rounded-xl bg-slate-100 border border-slate-200 text-slate-800">
                 <Icon size={17} />
               </span>
               <div className="flex-1 min-w-0">
                 <h2 className="font-display text-xl md:text-2xl gold-text leading-tight">{c.name}</h2>
-                <p className="text-[11px] text-white/45">{c.hint}</p>
+                {c.hint && <p className="text-[11px] text-slate-500">{c.hint}</p>}
               </div>
               {prevCat && (
                 <button
                   type="button"
                   onClick={() => scrollToPrevCat(c.key)}
-                  className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-[#141418] px-2.5 py-1 text-[11px] font-bold text-primary whitespace-nowrap active:scale-95"
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 whitespace-nowrap active:scale-95"
                 >
                   <ChevronUp size={13} />
                   {prevCat.name}
                 </button>
               )}
-              {c.key === 'chicken' && (
-                <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary whitespace-nowrap">
-                  {CHICKEN_BASE_SIZES.map((s) => `${s.label.replace('دجاج ', '').replace(' سادة', '')} ${s.price}`).join(' • ')}
-                </span>
-              )}
             </div>
             {c.note && (
-              <div className="mb-3 flex items-start gap-2 rounded-xl border border-amber-400/45 bg-amber-400/10 px-3 py-2">
-                <Info size={16} className="text-amber-300 mt-[3px] shrink-0" strokeWidth={2.6} />
-                <span className="text-[13px] md:text-[14.5px] font-extrabold text-amber-300 leading-relaxed">
+              <div className="mb-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2">
+                <Info size={16} className="text-amber-700 mt-[3px] shrink-0" strokeWidth={2.5} />
+                <span className="text-[13px] md:text-[14.5px] font-extrabold text-amber-900 leading-relaxed">
                   {c.note}
                 </span>
               </div>
             )}
             <div className="mb-4 flex items-center gap-2.5">
               <span className="h-px flex-1 gold-line opacity-80" />
-              <span className="h-1.5 w-1.5 rotate-45 bg-primary/70 shadow-[0_0_10px_rgba(212,164,23,0.7)]" />
+              <span className="h-1.5 w-1.5 rotate-45 bg-slate-400" />
               <span className="h-px flex-1 gold-line opacity-80" />
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
@@ -412,7 +416,7 @@ export default function Home() {
         )
       })}
 
-      {/* مقاطع فيديو البوفيهات المفتوحة — أسفل آخر قسم في المنيو */}
+      {/* مقاطع الفيديو */}
       <VideoShowcase />
 
       {/* الزر السريع للعودة للأعلى */}
@@ -421,9 +425,9 @@ export default function Home() {
           type="button"
           onClick={scrollToTop}
           aria-label="العودة إلى الأعلى"
-          className="fixed left-4 md:left-6 bottom-24 md:bottom-8 z-50 grid h-12 w-12 place-items-center rounded-full border border-primary/45 bg-[#0d0d10] text-primary shadow-[0_14px_34px_-14px_rgba(0,0,0,0.95)] active:scale-95 hover:border-primary/70"
+          className="fixed left-4 md:left-6 bottom-24 md:bottom-8 z-50 grid h-12 w-12 place-items-center rounded-full border border-slate-200 bg-white text-slate-900 shadow-lg active:scale-95 hover:bg-slate-50"
         >
-          <ArrowUp size={20} strokeWidth={2.6} />
+          <ArrowUp size={20} strokeWidth={2.5} />
         </button>,
         document.body,
       )}
@@ -432,74 +436,12 @@ export default function Home() {
       <footer className="mt-14 md:mt-20">
         <div className="mb-5 flex items-center gap-2.5">
           <span className="h-px flex-1 gold-line opacity-80" />
-          <span className="h-1.5 w-1.5 rotate-45 bg-primary/70" />
+          <span className="h-1.5 w-1.5 rotate-45 bg-slate-400" />
           <span className="h-px flex-1 gold-line opacity-80" />
         </div>
 
-        <div className="rounded-3xl border border-primary/20 bg-[linear-gradient(160deg,rgba(255,255,255,0.045)_0%,rgba(255,255,255,0.01)_55%,rgba(212,164,23,0.05)_100%)] px-4 py-6 md:px-8 md:py-8">
+        <div className="rounded-3xl border border-slate-200 bg-white px-4 py-6 md:px-8 md:py-8 shadow-xs">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
             <div>
-              <div className="font-display gold-text text-xl md:text-2xl mb-2">{settings?.restaurantName || BRAND.name}</div>
-              <p className="text-[11.5px] text-primary/80 mb-3">{settings?.tagline || BRAND.tagline}</p>
-              {settings?.address && (
-                <p className="flex items-start gap-1.5 text-[12.5px] leading-relaxed text-white/70">
-                  <MapPin size={14} className="text-primary mt-[3px] shrink-0" />
-                  <span>{settings.address}</span>
-                </p>
-              )}
-              <p className="flex items-start gap-1.5 text-[12px] leading-relaxed text-white/60 mt-2">
-                <CreditCard size={14} className="text-primary mt-[3px] shrink-0" />
-                <span>الأسعار بالريال السعودي (ر.س) وتشمل الضريبة إن وجدت.</span>
-              </p>
-            </div>
-
-            <div>
-              <div className="mb-2.5 flex items-center gap-1.5 text-[12.5px] font-extrabold text-primary">
-                <Phone size={14} /> أرقام التواصل
-              </div>
-              <div className="space-y-1">
-                {(settings?.phones || []).map((p) => (
-                  <a
-                    key={p}
-                    href={`tel:${p}`}
-                    dir="ltr"
-                    className="inline-flex w-full items-center rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[12.5px] font-bold text-white/85 transition-colors hover:border-primary/45 hover:text-primary"
-                  >
-                    {p}
-                  </a>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-2.5 flex items-center gap-1.5 text-[12.5px] font-extrabold text-primary">
-                <UtensilsCrossed size={14} /> خدماتنا
-              </div>
-              <ul className="space-y-1.5 text-[12.5px] leading-relaxed text-white/70">
-                <li className="flex gap-2"><span className="text-primary/70">•</span> مندي • مظبي • مدفون • على الفحم</li>
-                <li className="flex gap-2"><span className="text-primary/70">•</span> البوفيهات المفتوحة لمناسباتك</li>
-                <li className="flex gap-2"><span className="text-primary/70">•</span> السفر الملكية للولائم والأعراس</li>
-                <li className="flex gap-2"><span className="text-primary/70">•</span> توصيل للمنزل أو استلام من المطعم</li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/12 pt-4">
-            <div className="text-[10.5px] leading-relaxed text-white/40">
-              الصور: {IMAGE_CREDITS.join(' • ')} — Unsplash
-            </div>
-            {isOwner && (
-              <button
-                type="button"
-                onClick={() => navigate('/admin')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/12 px-3 py-1.5 text-[11.5px] text-white/65 transition-colors hover:border-primary/45 hover:text-primary"
-              >
-                <ShieldCheck size={13} /> لوحة تحكم المطعم
-              </button>
-            )}
-          </div>
-        </div>
-      </footer>
-    </div>
-  )
-                }
+              <div className="font-display gold-text text-xl md:text-2xl mb-2">{displayName}</div>
+              <p className="text-[11.5px] text-slate-500 mb-3">{displayTag
