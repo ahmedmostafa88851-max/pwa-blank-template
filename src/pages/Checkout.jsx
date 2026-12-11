@@ -444,4 +444,43 @@ export default function Checkout() {
 
       {!isOpen && (
         <div className="panel p-3 mb-3 flex items-start gap-2 border-amber-300 bg-amber-50 text-amber-900 text-[12px]">
-          <AlertTriangle size={17}
+          <AlertTriangle size={17} className="shrink-0 mt-0.5 text-amber-700" />
+          <div>
+            <div className="font-bold">الخدمة متوقفة حاليًا لاستقبال الطلبات</div>
+            <p className="text-amber-800 mt-0.5">
+              {settings?.closedMessage || 'يمكنك استعراض السلة أو التواصل معنا لمعرفة مواعيد العمل.'}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {user && (
+        <div className="panel px-3.5 py-2.5 mb-3 flex items-center justify-between gap-2 text-[12px] bg-slate-50/80">
+          <div className="flex items-center gap-2 min-w-0">
+            <UserCheck size={15} className="text-emerald-700 shrink-0" />
+            <span className="truncate text-slate-700">
+              مسجل باسم: <strong className="text-slate-900">{user.displayName || user.email || 'عميل'}</strong>
+            </span>
+          </div>
+          <span className="text-[11px] text-slate-500 shrink-0">حفظ تلقائي لبياناتك</span>
+        </div>
+      )}
+
+      {/* نوع الاستلام */}
+      <div className="panel p-3.5 mb-3">
+        <div className="text-[12px] font-bold text-slate-700 mb-2">طريقة الاستلام</div>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setOrderType('delivery')}
+            className={`rounded-xl border p-3 text-right transition flex items-center gap-2.5 ${
+              orderType === 'delivery'
+                ? 'border-slate-900 bg-slate-900 text-white'
+                : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
+            }`}
+          >
+            <Bike size={18} className="shrink-0" />
+            <div>
+              <div className="text-[13px] font-extrabold">توصيل للعنوان</div>
+              <div className={`text-[11px] ${orderType === 'delivery' ? 'text-slate-300' : 'text-slate-500'}`}>
+                {
