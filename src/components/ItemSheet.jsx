@@ -7,62 +7,31 @@ import { useSettings } from '../hooks/useSite'
 import { db } from '../lib/db'
 import SmartImage from './SmartImage'
 
-const LOCAL_EXTRAS_KEY = 'fakhama_side_extras_v1'
-const DELETED_EXTRAS_KEY = 'fakhama_deleted_side_extras_v1'
+const LOCAL_EXTRAS_KEY = 'template_side_extras_v1'
+const DELETED_EXTRAS_KEY = 'template_deleted_side_extras_v1'
 
 const SIDE_EXTRA_FONT_STYLE = {
   fontFamily: "'Aref Ruqaa', 'El Messiri', 'Cairo', sans-serif",
 }
 
 const BANQUET_TAG_CLASS =
-  'not-italic font-bold tracking-normal text-[#f27d52] bg-[#f27d52]/12 border-[#f27d52]'
+  'not-italic font-bold tracking-normal text-slate-800 bg-slate-100 border-slate-300'
 
-function buildGoldFallbackSvg(label = 'إضافة') {
+function buildFallbackSvg(label = 'إضافة') {
   const safeLabel = String(label || 'إضافة').replace(/[<>&"]/g, '').slice(0, 24)
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260">
-    <defs>
-      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#241c0a"/>
-        <stop offset="55%" stop-color="#141418"/>
-        <stop offset="100%" stop-color="#0b0b0e"/>
-      </linearGradient>
-      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="#f6e3a6"/>
-        <stop offset="50%" stop-color="#dcae2e"/>
-        <stop offset="100%" stop-color="#b88412"/>
-      </linearGradient>
-    </defs>
-    <rect width="400" height="260" fill="url(#bg)"/>
-    <rect x="14" y="14" width="372" height="232" rx="20" fill="none" stroke="url(#gold)" stroke-opacity="0.45" stroke-width="2"/>
-    <circle cx="200" cy="102" r="34" fill="#dcae2e" fill-opacity="0.14" stroke="url(#gold)" stroke-opacity="0.6" stroke-width="1.5"/>
-    <path d="M184 106h32M187 106c0-9 6-15 13-15s13 6 13 15" fill="none" stroke="url(#gold)" stroke-width="2.5" stroke-linecap="round"/>
-    <text x="200" y="166" text-anchor="middle" fill="#f5deb3" font-family="Cairo, Arial, sans-serif" font-size="22" font-weight="700">${safeLabel}</text>
-    <text x="200" y="194" text-anchor="middle" fill="#dcae2e" fill-opacity="0.75" font-family="Cairo, Arial, sans-serif" font-size="13">بيت الفخامة</text>
+    <rect width="400" height="260" fill="#f8fafc"/>
+    <rect x="14" y="14" width="372" height="232" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+    <circle cx="200" cy="102" r="34" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+    <path d="M184 106h32M187 106c0-9 6-15 13-15s13 6 13 15" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="200" y="166" text-anchor="middle" fill="#0f172a" font-family="Cairo, Arial, sans-serif" font-size="22" font-weight="700">${safeLabel}</text>
+    <text x="200" y="194" text-anchor="middle" fill="#64748b" font-family="Cairo, Arial, sans-serif" font-size="13">إضافة متاحة</text>
   </svg>`
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`
 }
 
-const FIXED_EXTRA_IMAGES_BY_ID = {
-  'kashna-onion': '',
-  'daqqah-hot': '',
-  'salad-spicy': '',
-  'cucumber-yogurt': '',
-  'edam-sm': '',
-  'edam-lg': '',
-  'dessert-sm': '',
-  'dessert-lg': '',
-}
-
-const FIXED_EXTRA_IMAGES_BY_NAME = {
-  'كشنة بصل': '',
-  'دقة / صوص حار': '',
-  'سلطة حار': '',
-  'خيار باللبن': '',
-  'إيدام – صغير': '',
-  'إيدام – كبير': '',
-  'حلى صغير': '',
-  'حلى كبير': '',
-}
+const FIXED_EXTRA_IMAGES_BY_ID = {}
+const FIXED_EXTRA_IMAGES_BY_NAME = {}
 
 function readList(key) {
   try {
@@ -174,7 +143,7 @@ function resolveExtraFallbackImage(id, label) {
     resolveImageUrl(
       idKey ? FIXED_EXTRA_IMAGES_BY_ID[idKey] : '',
       nameKey ? FIXED_EXTRA_IMAGES_BY_NAME[nameKey] : '',
-    ) || buildGoldFallbackSvg(nameKey || 'إضافة')
+    ) || buildFallbackSvg(nameKey || 'إضافة')
   )
 }
 
@@ -193,40 +162,13 @@ function isHalfLabel(label = '') {
   return txt.includes('نصف') || txt.includes('نص') || txt.includes('0.5')
 }
 
-function compactMeatQuickLabel(label = '') {
+function compactQuickLabel(label = '') {
   const txt = String(label).trim()
   if (!txt) return 'حجم'
   if (/ربع/.test(txt)) return 'ربع'
   if (/نصف|نص/.test(txt)) return 'نص'
-  if (/كامل|تيس|ذبيحة|ذبايح/.test(txt)) return 'تيس كامل'
-  if (/نفر/.test(txt)) return 'نفر'
-  if (/كيلو/.test(txt)) return txt.length > 14 ? 'كيلو' : txt
+  if (/كامل/.test(txt)) return 'كامل'
   return txt.length > 14 ? `${txt.slice(0, 13)}…` : txt
-}
-
-function isNonMainCourseItem(item) {
-  const cat = String(item?.category || '').toLowerCase()
-  if (/appetizer|appetizers|starter|starters|side|sides|salad|salads|soup|soups|dessert|desserts|drink|drinks|beverage|pastry|pastries|مقبلات|معجنات|سلطات|سلطة|شوربة|حلى|حلويات|مشروبات|عصائر/.test(cat)) {
-    return true
-  }
-  const nameAndCat = `${item?.name || ''} ${item?.category || ''}`
-  return /سمبوسة|سمبوسه|كبة|كبه|ورق عنب|سبرنج|سبرنغ|بطاطس|مقبلات|معجنات|فطائر|فطاير|سلطة|سلطه|شوربة|شوربه|حلى|كنافة|كنافه|بسبوسة|بسبوسه|مشروب|عصير|بيبسي|ماء|مويه/i.test(nameAndCat)
-}
-
-function isGrillOrMeatItem(item) {
-  if (isNonMainCourseItem(item)) return false
-  const cat = String(item?.category || '').toLowerCase()
-  if (/grill|grills|bbq|meat|مشاوي|مشويات|لحم|لحوم|كباب|ذبايح|ذبائح/.test(cat)) return true
-  const combined = `${item?.name || ''} ${item?.category || ''} ${item?.desc || ''}`
-  return /لحم|لحوم|تيس|حاشي|ريش|طرب|ذبيحة|ذبايح|كباب|أوصال|اوصال|شيش|مشاوي|مشويات/i.test(combined)
-}
-
-function isChickenItem(item) {
-  if (isNonMainCourseItem(item)) return false
-  if (isGrillOrMeatItem(item)) return false
-  if (item?.category === 'chicken') return true
-  const combined = `${item?.name || ''} ${item?.category || ''} ${item?.desc || ''}`
-  return /دجاج|شواية|مندي|مظبي|مدفون|فحم/i.test(combined)
 }
 
 function resolveItemPrice(item) {
@@ -251,40 +193,8 @@ function resolveItemPrice(item) {
     }
   }
 
-  if (isChickenItem(item)) {
-    return 30
-  }
-
   return 0
 }
-
-const CHICKEN_QUICK_PORTIONS = [
-  { id: '0.5', label: 'نصف حبة', mult: 0.5 },
-  { id: '1', label: 'حبة', mult: 1 },
-  { id: '1.5', label: 'حبة ونصف', mult: 1.5 },
-  { id: '2', label: 'حبتين', mult: 2 },
-  { id: '2.5', label: 'حبتين ونص', mult: 2.5 },
-  { id: '3', label: '3 حبات', mult: 3 },
-]
-
-const DEFAULT_RICE_OPTIONS = [
-  { id: 'rice-peshawar', label: 'رز بشاور', price: 7 },
-  { id: 'rice-mandi', label: 'رز مندي', price: 7 },
-  { id: 'rice-bukhari', label: 'رز بخاري', price: 7 },
-  { id: 'rice-matlouka-peshawar', label: 'رز متلوكة بشاور', price: 9 },
-  { id: 'rice-matlouka-mandi', label: 'رز متلوكة مندي', price: 9 },
-]
-
-const DEFAULT_SIDE_EXTRAS = [
-  { id: 'kashna-onion', label: 'كشنة بصل', price: 3, promoTag: 'مناسبة للولائم', image: '', sort: 1 },
-  { id: 'daqqah-hot', label: 'دقة / صوص حار', price: 3, promoTag: 'مناسبة للولائم', image: '', sort: 2 },
-  { id: 'salad-spicy', label: 'سلطة حار', price: 4, promoTag: 'مناسبة للولائم', image: '', sort: 3 },
-  { id: 'cucumber-yogurt', label: 'خيار باللبن', price: 5, promoTag: 'مناسبة للولائم', image: '', sort: 4 },
-  { id: 'edam-sm', label: 'إيدام – صغير', price: 4, promoTag: '', image: '', sort: 5 },
-  { id: 'edam-lg', label: 'إيدام – كبير', price: 6, promoTag: 'مناسبة للولائم', image: '', sort: 6 },
-  { id: 'dessert-sm', label: 'حلى صغير', price: 3, promoTag: '', image: '', sort: 7 },
-  { id: 'dessert-lg', label: 'حلى كبير', price: 6, promoTag: 'مناسبة للولائم', image: '', sort: 8 },
-]
 
 function ExtraCardImage({ src, fallbackSrc, alt }) {
   const resolved = resolveImageUrl(src)
@@ -303,7 +213,7 @@ function ExtraCardImage({ src, fallbackSrc, alt }) {
   }
 
   return (
-    <div className="relative h-24 w-full overflow-hidden rounded-xl bg-[#111116] mb-2.5 border border-white/8">
+    <div className="relative h-24 w-full overflow-hidden rounded-xl bg-slate-100 mb-2.5 border border-slate-200">
       <SmartImage
         src={currentSrc}
         fallbackSrc={fallbackSrc}
@@ -319,15 +229,15 @@ function QuantityStepper({ value, min = 0, max = 99, onChange, size = 'md' }) {
   const current = toNumber(value, 0)
   const isSmall = size === 'sm'
   const btnCls = isSmall
-    ? 'h-7 w-7 rounded-lg text-white/80 hover:text-primary hover:bg-primary/10'
-    : 'h-8 w-8 rounded-lg text-[#17130a] bg-gradient-to-b from-[#f7e5ab] to-[#d9aa28] hover:brightness-105 shadow-sm'
+    ? 'h-7 w-7 rounded-lg text-slate-700 hover:text-slate-900 hover:bg-slate-200/70'
+    : 'h-8 w-8 rounded-lg text-white bg-slate-900 hover:bg-slate-800 shadow-xs'
 
   return (
     <div
       className={`inline-flex items-center shrink-0 ${
         isSmall
-          ? 'rounded-xl border border-white/15 bg-white/[0.04] p-0.5 gap-1'
-          : 'rounded-xl border border-primary/35 bg-white/[0.03] p-1 gap-1.5'
+          ? 'rounded-xl border border-slate-200 bg-slate-50 p-0.5 gap-1'
+          : 'rounded-xl border border-slate-300 bg-white p-1 gap-1.5'
       }`}
     >
       <button
@@ -343,7 +253,7 @@ function QuantityStepper({ value, min = 0, max = 99, onChange, size = 'md' }) {
       <span
         className={`${
           isSmall ? 'min-w-5 text-[12px]' : 'min-w-6 text-[13.5px]'
-        } text-center font-extrabold text-white tabular-nums`}
+        } text-center font-extrabold text-slate-900 tabular-nums`}
       >
         {current}
       </span>
@@ -363,18 +273,18 @@ function QuantityStepper({ value, min = 0, max = 99, onChange, size = 'md' }) {
 
 function SectionCard({ icon: Icon, title, hint, children }) {
   return (
-    <section className="rounded-2xl border border-primary/20 bg-[#121216]/90 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
-      <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-white/10">
+    <section className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+      <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-100">
         <div className="flex items-center gap-2 min-w-0">
           {Icon && (
-            <span className="grid h-7 w-7 place-items-center rounded-lg border border-primary/30 bg-primary/12 text-primary shrink-0">
+            <span className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-800 shrink-0">
               <Icon size={14} />
             </span>
           )}
-          <h4 className="text-[14px] font-extrabold text-white truncate">{title}</h4>
+          <h4 className="text-[14px] font-extrabold text-slate-900 truncate">{title}</h4>
         </div>
         {hint && (
-          <span className="shrink-0 text-[11px] font-medium text-white/45">{hint}</span>
+          <span className="shrink-0 text-[11px] font-medium text-slate-500">{hint}</span>
         )}
       </div>
       {children}
@@ -446,16 +356,9 @@ export default function ItemSheet({ item, image, onClose }) {
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
-  const isChicken = useMemo(() => isChickenItem(item), [item])
-  const isGrillOrMeat = useMemo(() => isGrillOrMeatItem(item), [item])
-  const supportsRice = isChicken || isGrillOrMeat
-
   const managedSideExtras = useMemo(() => {
     const deletedSet = new Set(deletedExtraIds.map(String))
-    const hasCustomData = remoteExtras.length > 0 || localExtras.length > 0
-    const sourceList = hasCustomData
-      ? [...remoteExtras, ...localExtras]
-      : DEFAULT_SIDE_EXTRAS
+    const sourceList = [...remoteExtras, ...localExtras]
 
     const map = new Map()
     const nameIndex = new Map()
@@ -480,13 +383,8 @@ export default function ItemSheet({ item, image, onClose }) {
       const fallbackImg = resolveExtraFallbackImage(existingKey, finalLabel)
       const img = resolveImageUrl(row, prev?.image) || fallbackImg
       const sort = toNumber(row.sort, prev ? prev.sort : 99)
-      const defaultPromo =
-        DEFAULT_SIDE_EXTRAS.find((d) => canonicalName(d.label) === canonicalName(finalLabel))
-          ?.promoTag || ''
       const promoTag =
-        row.promoTag !== undefined
-          ? normalizeText(row.promoTag)
-          : prev?.promoTag ?? defaultPromo
+        row.promoTag !== undefined ? normalizeText(row.promoTag) : prev?.promoTag ?? ''
 
       const entry = {
         id: existingKey,
@@ -502,50 +400,8 @@ export default function ItemSheet({ item, image, onClose }) {
       if (canon) nameIndex.set(canon, existingKey)
     }
 
-    if (isGrillOrMeat) {
-      const pairingDefaults = [
-        {
-          id: 'salad-spicy',
-          label: 'سلطة حار',
-          price: 4,
-          promoTag: 'مناسبة للولائم',
-          image: resolveExtraFallbackImage('salad-spicy', 'سلطة حار'),
-          fallbackImage: resolveExtraFallbackImage('salad-spicy', 'سلطة حار'),
-          sort: 3,
-        },
-        {
-          id: 'cucumber-yogurt',
-          label: 'خيار باللبن',
-          price: 5,
-          promoTag: 'مناسبة للولائم',
-          image: resolveExtraFallbackImage('cucumber-yogurt', 'خيار باللبن'),
-          fallbackImage: resolveExtraFallbackImage('cucumber-yogurt', 'خيار باللبن'),
-          sort: 4,
-        },
-      ]
-      for (const pair of pairingDefaults) {
-        const canonPair = canonicalName(pair.label)
-        const alreadyExists =
-          map.has(pair.id) || (canonPair && nameIndex.has(canonPair))
-        const removedById = deletedSet.has(pair.id)
-        const removedByLabel = map.size === 0 && hasCustomData
-        if (!alreadyExists && !removedById && !removedByLabel) {
-          map.set(pair.id, pair)
-          if (canonPair) nameIndex.set(canonPair, pair.id)
-        }
-      }
-    }
-
-    const list = Array.from(map.values())
-    return list.sort((a, b) => {
-      if (isGrillOrMeat) {
-        const aPair = /سلطة حار|خيار باللبن|كشنة|دقة/.test(a.label) ? 0 : 1
-        const bPair = /سلطة حار|خيار باللبن|كشنة|دقة/.test(b.label) ? 0 : 1
-        if (aPair !== bPair) return aPair - bPair
-      }
-      return (a.sort || 0) - (b.sort || 0)
-    })
-  }, [remoteExtras, localExtras, deletedExtraIds, isGrillOrMeat])
+    return Array.from(map.values()).sort((a, b) => (a.sort || 0) - (b.sort || 0))
+  }, [remoteExtras, localExtras, deletedExtraIds])
 
   const basePrice = useMemo(() => resolveItemPrice(item), [item])
 
@@ -588,40 +444,24 @@ export default function ItemSheet({ item, image, onClose }) {
     }
 
     if (basePrice > 0) {
-      if (isGrillOrMeat) {
-        return [
-          { id: 'nafar', label: 'نفر', price: basePrice, mult: 1 },
-          { id: 'half-kg', label: 'نص كيلو', price: Math.round(basePrice * 2), mult: 2 },
-          { id: 'one-kg', label: 'كيلو', price: Math.round(basePrice * 4), mult: 4 },
-        ]
-      }
-      if (isChicken) {
-        return [
-          { id: 'full-portion', label: 'حبة دجاج', price: basePrice, mult: 1 },
-          { id: 'half-portion', label: 'نصف دجاج', price: Math.round(basePrice * 0.5), mult: 0.5 },
-        ]
-      }
-      return [{ id: 'std', label: 'طلب', price: basePrice, mult: 1 }]
+      return [{ id: 'std', label: 'الباقة الأساسية', price: basePrice, mult: 1 }]
     }
 
     return []
-  }, [itemOptions, item?.sizes, basePrice, isChicken, isGrillOrMeat])
+  }, [itemOptions, item?.sizes, basePrice])
 
   const quickPortions = useMemo(() => {
-    if (sizeRows.length > 0 && !isChicken) {
+    if (sizeRows.length > 1) {
       return sizeRows.map((r) => ({
         id: r.id,
-        label: compactMeatQuickLabel(r.label),
+        label: compactQuickLabel(r.label),
         mult: r.mult,
       }))
     }
-    if (isChicken) {
-      return CHICKEN_QUICK_PORTIONS
-    }
     return []
-  }, [sizeRows, isChicken])
+  }, [sizeRows])
 
-  const riceOptions = useMemo(() => {
+  const choiceOptions = useMemo(() => {
     const optionChoices = itemOptions.filter((o) => o.group === 'choice')
     if (optionChoices.length > 0) {
       return optionChoices.map((o, idx) => ({
@@ -633,18 +473,14 @@ export default function ItemSheet({ item, image, onClose }) {
     }
     if (Array.isArray(item?.riceOptions) && item.riceOptions.length) {
       return item.riceOptions.map((r, idx) => ({
-        id: r?.id || r?.label || `rice-${idx}`,
-        label: r?.label || r?.name || 'رز',
+        id: r?.id || r?.label || `choice-${idx}`,
+        label: r?.label || r?.name || 'خيار',
         price: toNumber(r?.price ?? r?.amount, 0),
         image: resolveImageUrl(r, r?.image, r?.imageUrl),
       }))
     }
-    if (isGrillOrMeat) {
-      return DEFAULT_RICE_OPTIONS.map((r) => ({ ...r, price: 0 }))
-    }
-    if (isChicken) return DEFAULT_RICE_OPTIONS
     return []
-  }, [itemOptions, item?.riceOptions, isGrillOrMeat, isChicken])
+  }, [itemOptions, item?.riceOptions])
 
   const sideExtras = useMemo(() => {
     const findManagedMatch = (id, label) => {
@@ -698,8 +534,8 @@ export default function ItemSheet({ item, image, onClose }) {
 
   const [sizeCounts, setSizeCounts] = useState({})
   const [activeQuickId, setActiveQuickId] = useState('')
-  const [riceCounts, setRiceCounts] = useState({})
-  const [lastRiceId, setLastRiceId] = useState('')
+  const [choiceCounts, setChoiceCounts] = useState({})
+  const [lastChoiceId, setLastChoiceId] = useState('')
   const [extraCounts, setExtraCounts] = useState({})
   const [orderQty, setOrderQty] = useState(1)
   const [notes, setNotes] = useState('')
@@ -711,13 +547,13 @@ export default function ItemSheet({ item, image, onClose }) {
       initialSizes[sizeRows[0].id] = 1
     }
     setSizeCounts(initialSizes)
-    setActiveQuickId(isChicken ? '1' : sizeRows[0]?.id || '')
-    setRiceCounts({})
-    setLastRiceId('')
+    setActiveQuickId(sizeRows[0]?.id || '')
+    setChoiceCounts({})
+    setLastChoiceId('')
     setExtraCounts({})
     setOrderQty(1)
     setNotes('')
-  }, [item?.id, sizeRows, isChicken])
+  }, [item?.id, sizeRows])
 
   useEffect(() => {
     if (!item) return
@@ -740,57 +576,26 @@ export default function ItemSheet({ item, image, onClose }) {
     })
   }
 
-  const handleRiceChange = (riceId, nextVal) => {
+  const handleChoiceChange = (choiceId, nextVal) => {
     const clean = Math.max(0, Math.min(99, toNumber(nextVal, 0)))
-    setRiceCounts((prev) => {
+    setChoiceCounts((prev) => {
       const copy = { ...prev }
-      if (clean <= 0) delete copy[riceId]
-      else copy[riceId] = clean
+      if (clean <= 0) delete copy[choiceId]
+      else copy[choiceId] = clean
       return copy
     })
     if (clean > 0) {
-      setLastRiceId(riceId)
-    } else if (lastRiceId === riceId) {
-      setLastRiceId('')
+      setLastChoiceId(choiceId)
+    } else if (lastChoiceId === choiceId) {
+      setLastChoiceId('')
     }
   }
 
   const handleQuickPortion = (qp) => {
     setActiveQuickId(qp.id)
     if (sizeRows.length === 0) return
-
-    if (!isChicken) {
-      const matched = sizeRows.find((r) => r.id === qp.id) || sizeRows[0]
-      setSizeCounts(matched ? { [matched.id]: 1 } : {})
-      return
-    }
-
-    const fullRow = sizeRows.find((r) => toNumber(r.mult, 1) >= 1) || sizeRows[0]
-    const halfRow =
-      sizeRows.find((r) => toNumber(r.mult, 0) > 0 && toNumber(r.mult, 0) < 1) ||
-      sizeRows.find((r) => isHalfLabel(r.label)) ||
-      null
-
-    const next = {}
-    if (qp.id === '0.5') {
-      if (halfRow) next[halfRow.id] = 1
-      else next[fullRow.id] = 1
-    } else if (qp.id === '1') {
-      next[fullRow.id] = 1
-    } else if (qp.id === '1.5' && halfRow) {
-      next[fullRow.id] = 1
-      next[halfRow.id] = 1
-    } else if (qp.id === '2') {
-      next[fullRow.id] = 2
-    } else if (qp.id === '2.5' && halfRow) {
-      next[fullRow.id] = 2
-      next[halfRow.id] = 1
-    } else if (qp.id === '3') {
-      next[fullRow.id] = 3
-    } else {
-      next[fullRow.id] = Math.max(1, Math.round(qp.mult))
-    }
-    setSizeCounts(next)
+    const matched = sizeRows.find((r) => r.id === qp.id) || sizeRows[0]
+    setSizeCounts(matched ? { [matched.id]: 1 } : {})
   }
 
   const sizesSubtotal = useMemo(() => {
@@ -805,12 +610,12 @@ export default function ItemSheet({ item, image, onClose }) {
     return sum > 0 ? sum : 1
   }, [sizeCounts])
 
-  const riceSubtotal = useMemo(() => {
-    return riceOptions.reduce((sum, r) => {
-      const c = toNumber(riceCounts[r.id], 0)
+  const choiceSubtotal = useMemo(() => {
+    return choiceOptions.reduce((sum, r) => {
+      const c = toNumber(choiceCounts[r.id], 0)
       return sum + r.price * c
     }, 0)
-  }, [riceOptions, riceCounts])
+  }, [choiceOptions, choiceCounts])
 
   const extrasSubtotal = useMemo(() => {
     return sideExtras.reduce((sum, ex) => {
@@ -822,408 +627,13 @@ export default function ItemSheet({ item, image, onClose }) {
   const singleItemPrice = useMemo(() => {
     const hasAnySizeSelected = Object.values(sizeCounts).some((v) => toNumber(v, 0) > 0)
     const base = hasAnySizeSelected ? sizesSubtotal : basePrice
-    return Math.max(0, base + riceSubtotal + extrasSubtotal)
-  }, [sizeCounts, sizesSubtotal, basePrice, riceSubtotal, extrasSubtotal])
+    return Math.max(0, base + choiceSubtotal + extrasSubtotal)
+  }, [sizeCounts, sizesSubtotal, basePrice, choiceSubtotal, extrasSubtotal])
 
   const finalQty = Math.max(1, toNumber(orderQty, 1))
   const totalPrice = singleItemPrice * finalQty
 
   const isOpen = settings?.isOpen !== false
-  const closedText = settings?.closedMessage || 'المطعم مغلق حاليًا لاستقبال الطلبات'
+  const closedText = settings?.closedMessage || 'غير متاح حاليًا لاستقبال الطلبات'
 
-  const activeRiceObj = useMemo(() => {
-    if (lastRiceId && toNumber(riceCounts[lastRiceId], 0) > 0) {
-      return riceOptions.find((r) => r.id === lastRiceId) || null
-    }
-    const firstSelected = riceOptions.find((r) => toNumber(riceCounts[r.id], 0) > 0)
-    return firstSelected || null
-  }, [lastRiceId, riceCounts, riceOptions])
-
-  const heroImg = resolveImageUrl(activeRiceObj?.image, item, image)
-
-  const handleAdd = () => {
-    const chosenSizes = sizeRows
-      .filter((r) => toNumber(sizeCounts[r.id], 0) > 0)
-      .map((r) => ({
-        id: r.id,
-        label: r.label,
-        qty: toNumber(sizeCounts[r.id], 0),
-        price: r.price,
-      }))
-
-    const chosenRice = riceOptions
-      .filter((r) => toNumber(riceCounts[r.id], 0) > 0)
-      .map((r) => ({
-        id: r.id,
-        label: r.label,
-        qty: toNumber(riceCounts[r.id], 0),
-        price: r.price,
-      }))
-
-    const chosenExtras = sideExtras
-      .filter((ex) => toNumber(extraCounts[ex.id], 0) > 0)
-      .map((ex) => ({
-        id: ex.id,
-        label: ex.label,
-        qty: toNumber(extraCounts[ex.id], 0),
-        price: ex.price,
-      }))
-
-    const sizeSummary = chosenSizes
-      .map((s) => (s.qty > 1 ? `${s.label} ×${s.qty}` : s.label))
-      .join(' + ')
-
-    const riceSummary = chosenRice
-      .map((r) => (r.qty > 1 ? `${r.label} ×${r.qty}` : r.label))
-      .join(' + ')
-
-    add({
-      id: item.id,
-      itemId: item.id,
-      name: item.name,
-      category: item.category,
-      image: heroImg || '',
-      unitPrice: singleItemPrice,
-      price: singleItemPrice,
-      priceOnRequest: !!item.priceOnRequest && singleItemPrice === 0,
-      qty: finalQty,
-      portionsCount: totalPortionsCount,
-      size: sizeSummary,
-      sizes: chosenSizes,
-      rice: riceSummary,
-      riceOptions: chosenRice,
-      extras: chosenExtras,
-      notes: normalizeText(notes),
-    })
-
-    onClose?.()
-  }
-
-  const content = (
-    <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/80 backdrop-blur-sm p-0 md:p-6"
-      onClick={() => onClose?.()}
-      role="dialog"
-      aria-modal="true"
-      aria-label={item.name || 'تفاصيل الصنف'}
-    >
-      <div
-        className="relative flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl md:rounded-3xl border border-primary/30 bg-[#0b0b0e] shadow-[0_30px_90px_-25px_rgba(0,0,0,0.95)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={() => onClose?.()}
-          aria-label="إغلاق"
-          className="absolute top-3 left-3 z-20 grid h-9 w-9 place-items-center rounded-full border border-primary/40 bg-[#08080a]/85 text-primary backdrop-blur-md hover:bg-primary/15 active:scale-95 transition"
-        >
-          <X size={17} />
-        </button>
-
-        <div className="flex-1 min-h-0 overflow-y-auto">
-          <div className="relative flex flex-col w-full border-b border-primary/20 bg-gradient-to-b from-[#17140b] via-[#101014] to-[#0b0b0e]">
-            <div className="h-64 md:h-72 w-full overflow-hidden">
-              {heroImg ? (
-                <SmartImage
-                  src={heroImg}
-                  alt={item.name || BRAND.name}
-                  className="h-full w-full object-cover object-center"
-                />
-              ) : (
-                <div className="h-full w-full bg-[radial-gradient(120%_100%_at_50%_0%,#2a220e_0%,#121216_65%,#09090b_100%)]" />
-              )}
-            </div>
-
-            <div className="px-4 pb-3 pt-2.5">
-              <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                {item.badge && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#f8e7b0]/60 bg-gradient-to-l from-[#f6e3a6] via-[#dcae2e] to-[#bf8c0c] px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#17130a] shadow">
-                    <Sparkles size={11} />
-                    {item.badge}
-                  </span>
-                )}
-                {basePrice > 0 && (
-                  <span className="inline-flex items-center rounded-full border border-white/15 bg-black/65 px-2.5 py-0.5 text-[10.5px] font-bold text-white/85 backdrop-blur-sm">
-                    يبدأ من {money(basePrice)}
-                  </span>
-                )}
-                {activeRiceObj && (
-                  <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/15 px-2.5 py-0.5 text-[10.5px] font-extrabold text-primary">
-                    {activeRiceObj.label}
-                  </span>
-                )}
-              </div>
-
-              <h3 className="font-display gold-text text-xl md:text-2xl leading-tight">
-                {item.name}
-              </h3>
-
-              {item.desc && (
-                <p className="mt-1 text-[11.5px] text-white/75 line-clamp-2 leading-relaxed">
-                  {item.desc}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="px-3.5 py-3 space-y-3">
-            {sizeRows.length > 0 && (
-              <SectionCard
-                icon={UtensilsCrossed}
-                title="الحجم والكمية"
-                hint={isChicken ? 'يمكن دمج حبة + نصف' : 'اختر الحجم والكمية'}
-              >
-                {quickPortions.length > 1 && (
-                  <div className="grid grid-cols-3 gap-1.5 mb-3">
-                    {quickPortions.map((qp) => {
-                      const active = activeQuickId === qp.id
-                      return (
-                        <button
-                          key={qp.id}
-                          type="button"
-                          onClick={() => handleQuickPortion(qp)}
-                          className={`rounded-xl border px-2 py-2 text-[11.5px] font-extrabold transition active:scale-95 ${
-                            active
-                              ? 'border-[#f7e5ab] bg-gradient-to-b from-[#f6e3a6] via-[#dcae2e] to-[#c49212] text-[#17130a] shadow-[0_6px_18px_-6px_rgba(220,174,46,0.75)]'
-                              : 'border-white/10 bg-white/[0.03] text-white/75 hover:border-primary/35 hover:text-white'
-                          }`}
-                        >
-                          {qp.label}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-
-                <div className="space-y-2">
-                  {sizeRows.map((row) => {
-                    const count = toNumber(sizeCounts[row.id], 0)
-                    const active = count > 0
-                    return (
-                      <div
-                        key={row.id}
-                        className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition ${
-                          active
-                            ? 'border-primary/65 bg-primary/10'
-                            : 'border-white/10 bg-white/[0.025]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[13px] font-extrabold text-white truncate">
-                            {row.label}
-                          </span>
-                          <span className="shrink-0 text-[12.5px] font-bold text-primary">
-                            +{money(row.price)}
-                          </span>
-                        </div>
-
-                        <QuantityStepper
-                          value={count}
-                          min={0}
-                          max={50}
-                          onChange={(val) => {
-                            setActiveQuickId('')
-                            setMapCount(setSizeCounts, row.id, val)
-                          }}
-                        />
-                      </div>
-                    )
-                  })}
-                </div>
-
-                <div className="mt-3 flex items-center justify-between rounded-xl border border-primary/25 bg-primary/[0.07] px-3.5 py-2">
-                  <span className="text-[12px] font-bold text-primary">
-                    {totalPortionsCount} {totalPortionsCount === 1 ? 'وجبة مختارة' : 'وجبات مختارة'}
-                  </span>
-                  <span className="text-[13px] font-extrabold text-primary">
-                    {money(sizesSubtotal)}
-                  </span>
-                </div>
-              </SectionCard>
-            )}
-
-            {riceOptions.length > 0 && (
-              <SectionCard
-                title={supportsRice ? 'الرز' : 'الاختيارات'}
-                hint={isGrillOrMeat ? 'مشمول مع اللحم – اختياري' : 'اختياري – دمج أنواع وكميات'}
-              >
-                <div className="space-y-2">
-                  {riceOptions.map((rice) => {
-                    const count = toNumber(riceCounts[rice.id], 0)
-                    const active = count > 0
-                    return (
-                      <div
-                        key={rice.id}
-                        className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition ${
-                          active
-                            ? 'border-primary/65 bg-primary/10'
-                            : 'border-white/10 bg-white/[0.025]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[13px] font-extrabold text-white truncate">
-                            {rice.label}
-                          </span>
-                          {rice.price > 0 && (
-                            <span className="shrink-0 text-[12px] font-bold text-primary">
-                              +{money(rice.price)}
-                            </span>
-                          )}
-                        </div>
-
-                        <QuantityStepper
-                          value={count}
-                          min={0}
-                          max={50}
-                          onChange={(val) => handleRiceChange(rice.id, val)}
-                        />
-                      </div>
-                    )
-                  })}
-                </div>
-              </SectionCard>
-            )}
-
-            {sideExtras.length > 0 && (
-              <SectionCard
-                title="إضافات جانبية"
-                hint={isGrillOrMeat ? 'تناسب الولائم واللحم' : 'اختياري – صور وإضافة سريعة'}
-              >
-                <div className="flex gap-2.5 overflow-x-auto pb-1.5 -mx-1 px-1 snap-x">
-                  {sideExtras.map((ex) => {
-                    const count = toNumber(extraCounts[ex.id], 0)
-                    const active = count > 0
-                    return (
-                      <div
-                        key={ex.id}
-                        onClick={() => {
-                          if (count === 0) setMapCount(setExtraCounts, ex.id, 1)
-                        }}
-                        className={`w-40 shrink-0 snap-start rounded-2xl border p-2.5 flex flex-col justify-between transition cursor-pointer ${
-                          active
-                            ? 'border-primary bg-primary/12 shadow-[0_6px_18px_-8px_rgba(220,174,46,0.5)]'
-                            : 'border-white/12 bg-[#16161c] hover:border-primary/40'
-                        }`}
-                      >
-                        <div>
-                          <div className="relative">
-                            <ExtraCardImage
-                              src={ex.image}
-                              fallbackSrc={ex.fallbackImage}
-                              alt={ex.label}
-                            />
-
-                            {count === 0 ? (
-                              <button
-                                type="button"
-                                aria-label={`إضافة ${ex.label}`}
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  setMapCount(setExtraCounts, ex.id, 1)
-                                }}
-                                className="absolute bottom-1.5 left-1.5 grid h-7 w-7 place-items-center rounded-full border border-[#f7e5ab]/70 bg-gradient-to-b from-[#f6e3a6] via-[#dcae2e] to-[#c49212] text-[#17130a] shadow active:scale-90 transition"
-                              >
-                                <Plus size={15} strokeWidth={2.6} />
-                              </button>
-                            ) : (
-                              <span className="absolute top-1.5 right-1.5 rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold text-[#17130a] shadow">
-                                ×{count}
-                              </span>
-                            )}
-                          </div>
-
-                          <div
-                            style={SIDE_EXTRA_FONT_STYLE}
-                            className="text-[18px] font-bold text-white leading-snug break-words"
-                          >
-                            {ex.label}
-                          </div>
-                          {ex.promoTag && (
-                            <div
-                              style={SIDE_EXTRA_FONT_STYLE}
-                              className={`mt-1 inline-block rounded border-r-2 px-2 py-0.5 text-[13.5px] leading-snug break-words ${BANQUET_TAG_CLASS}`}
-                            >
-                              {ex.promoTag}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="mt-2 flex items-center justify-between gap-1">
-                          <span className="text-[12px] font-bold text-primary">
-                            {money(ex.price)}
-                          </span>
-                          {count > 0 && (
-                            <div
-                              className="inline-flex items-center gap-1"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <button
-                                type="button"
-                                aria-label="تقليل"
-                                onClick={() => setMapCount(setExtraCounts, ex.id, count - 1)}
-                                className="grid h-6 w-6 place-items-center rounded-md border border-white/15 bg-white/5 text-white hover:border-primary/40"
-                              >
-                                <Minus size={11} />
-                              </button>
-                              <button
-                                type="button"
-                                aria-label="زيادة"
-                                onClick={() => setMapCount(setExtraCounts, ex.id, count + 1)}
-                                className="grid h-6 w-6 place-items-center rounded-md bg-primary text-[#17130a]"
-                              >
-                                <Plus size={11} />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </SectionCard>
-            )}
-
-            <SectionCard icon={StickyNote} title="ملاحظات على الصنف" hint="اختياري">
-              <textarea
-                className="field"
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="مثال: بدون دقة، إيدام إضافي، سفرة عائلية..."
-              />
-            </SectionCard>
-          </div>
-        </div>
-
-        <div className="shrink-0 border-t border-white/10 bg-[#0b0b0e]/98 px-3.5 py-2.5 pb-[calc(env(safe-area-inset-bottom,0px)+0.6rem)]">
-          {!isOpen && (
-            <p className="text-[11px] text-amber-300/90 mb-2 text-center">
-              {closedText} — يمكنك إضافة الأصناف للسلة وتجهيز طلبك
-            </p>
-          )}
-
-          <div className="flex items-center gap-2.5">
-            <QuantityStepper
-              value={finalQty}
-              min={1}
-              max={99}
-              onChange={(val) => setOrderQty(val)}
-            />
-
-            <button
-              type="button"
-              onClick={handleAdd}
-              className="btn-gold flex-1 h-11 px-4 rounded-xl text-[13.5px] font-extrabold flex items-center justify-between active:scale-[0.99] transition"
-            >
-              <span>أضف للسلة</span>
-              <span className="text-[14px]">• {money(totalPrice)}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-
-  if (typeof document === 'undefined') return null
-  return createPortal(content, document.getElementById('app-shell') || document.body)
-    }
+  const activeChoiceObj = useMemo(() => {
