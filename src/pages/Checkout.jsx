@@ -13,8 +13,8 @@ import { money, PAYMENT_LABEL, orderItemsSummary } from '../constants'
 import { useCart } from '../hooks/useCart'
 import { useSettings } from '../hooks/useSite'
 
-const LOCAL_ORDERS_KEY = 'fakhama_local_orders_v1'
-const CUSTOMER_PROFILE_KEY = 'fakhama_customer_profile_v1'
+const LOCAL_ORDERS_KEY = 'template_local_orders_v1'
+const CUSTOMER_PROFILE_KEY = 'template_customer_profile_v1'
 const DELIVERY_SUPABASE_URL = 'https://hgvdfxwryrgiltjeojiw.supabase.co'
 const DELIVERY_SUPABASE_KEY = 'sb_publishable_22uvtFKPYNze_6kRmn-ilg_CL5FlJt8'
 
@@ -133,11 +133,11 @@ async function syncOrderToDeliveryTable(orderPayload, id) {
         ]
           .filter(Boolean)
           .join(' — ')
-      : 'استلام من المطعم'
+      : 'استلام من الفرع'
 
   const baseRow = {
     id,
-    code: `#BF-${orderPayload.orderNo}`,
+    code: `#TM-${orderPayload.orderNo}`,
     customer: orderPayload.customerName,
     phone: orderPayload.customerPhone,
     area: areaText,
@@ -235,9 +235,9 @@ export default function Checkout() {
   if (!items.length) {
     return (
       <div className="max-w-md mx-auto w-full px-4 pt-16 pb-28 text-center">
-        <h1 className="font-display gold-text text-2xl">سلتك فاضية</h1>
-        <p className="text-[13px] text-white/45 mt-2">أضف أصنافًا من المنيو قبل إتمام الطلب.</p>
-        <Link to="/" className="btn-gold inline-flex px-5 py-3 mt-5 text-[14px]">تصفح المنيو</Link>
+        <h1 className="font-display gold-text text-2xl">سلتك فارغة</h1>
+        <p className="text-[13px] text-slate-500 mt-2">أضف عناصر قبل إتمام الطلب.</p>
+        <Link to="/" className="btn-gold inline-flex px-5 py-3 mt-5 text-[14px]">استعراض العناصر</Link>
       </div>
     )
   }
@@ -443,186 +443,5 @@ export default function Checkout() {
       </div>
 
       {!isOpen && (
-        <div className="panel p-3 mb-3 flex items-start gap-2 border-amber-400/35 bg-amber-400/10 text-amber-200 text-[12px]">
-          <AlertTriangle size={17} className="text-amber-300 shrink-0 mt-0.5" />
-          <span>{settings?.closedMessage || 'المطعم مغلق حاليًا، يمكنك إرسال طلبك وسيتم ترتيبه حسب أوقات العمل.'}</span>
-        </div>
-      )}
-
-      {/* تنبيه الحساب (اختياري) */}
-      <div className="panel p-3 mb-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <UserCheck size={17} className="text-primary shrink-0" />
-          <div className="text-[11.5px] leading-snug">
-            {user ? (
-              <span className="text-emerald-300 font-bold">
-                مسجل بحساب: {user.displayName || user.email || 'حساب عميل'}
-              </span>
-            ) : (
-              <span className="text-white/65">
-                يمكنك إتمام الطلب مباشرة ببياناتك دون الحاجة لتسجيل الدخول.
-              </span>
-            )}
-          </div>
-        </div>
-        {!user && (
-          <button
-            type="button"
-            onClick={async () => {
-              setError('')
-              try {
-                const u = await auth.signIn()
-                if (u) setUser(u)
-              } catch {
-                setError('تعذر فتح نافذة تسجيل الحساب الآن.')
-              }
-            }}
-            className="shrink-0 rounded-lg border border-primary/45 bg-primary/12 px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary/20"
-          >
-            تسجيل / حساب جديد
-          </button>
-        )}
-      </div>
-
-      {/* نوع الطلب */}
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => setOrderType('delivery')}
-          className={`panel p-3 flex flex-col items-center gap-1 transition ${
-            orderType === 'delivery' ? 'border-primary/70 bg-primary/10' : ''
-          }`}
-        >
-          <Bike size={20} className={orderType === 'delivery' ? 'text-primary' : 'text-white/40'} />
-          <span className="text-[12.5px] font-bold">توصيل للمنزل</span>
-          {settings?.deliveryTime && (
-            <span className="text-[10.5px] text-white/55">{settings.deliveryTime}</span>
-          )}
-          <span className="text-[11.5px] font-extrabold text-primary">
-            {deliveryFee > 0 ? `سعر التوصيل: ${money(deliveryFee)}` : 'بدون رسوم توصيل'}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setOrderType('pickup')}
-          className={`panel p-3 flex flex-col items-center gap-1 transition ${
-            orderType === 'pickup' ? 'border-primary/70 bg-primary/10' : ''
-          }`}
-        >
-          <Store size={20} className={orderType === 'pickup' ? 'text-primary' : 'text-white/40'} />
-          <span className="text-[12.5px] font-bold">استلام من المطعم</span>
-          <span className="text-[10px] text-white/40">بدون رسوم • {settings?.pickupTime}</span>
-        </button>
-      </div>
-
-      {/* بيانات العميل */}
-      <div className="panel p-3.5 mt-3 space-y-2.5">
-        <div className="text-[12px] font-bold text-white/55">بيانات العميل</div>
-        <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم الكامل" />
-        <input className="field" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="رقم الجوال (05xxxxxxxx)" inputMode="tel" />
-
-        {orderType === 'delivery' && (
-          <>
-            <input className="field" value={district} onChange={(e) => setDistrict(e.target.value)} placeholder="الحي" />
-            <input className="field" value={street} onChange={(e) => setStreet(e.target.value)} placeholder="الشارع / رقم المبنى / علامة مميزة" />
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={grabLocation}
-                disabled={gpsBusy}
-                className="btn-ghost flex-1 py-2.5 text-[13px] font-bold flex items-center justify-center gap-2"
-              >
-                {gpsBusy ? <Loader2 size={16} className="animate-spin" /> : <Navigation size={16} />}
-                {gpsBusy ? 'جاري تحديد الموقع...' : location ? 'تحديث موقعي الحالي GPS' : 'تحديد موقعي الحالي GPS'}
-              </button>
-              {location && (
-                <button
-                  type="button"
-                  onClick={() => setLocation(null)}
-                  className="h-10 px-3 rounded-xl border border-white/15 bg-white/[0.03] text-white/65 hover:text-white grid place-items-center"
-                  aria-label="إزالة الموقع"
-                >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-            {gpsErr && <p className="text-[11.5px] text-rose-300">{gpsErr}</p>}
-
-            {location && (
-              <div className="rounded-xl overflow-hidden border border-primary/25">
-                <MapView
-                  center={[location.lat, location.lng]}
-                  zoom={15}
-                  markers={[{ lat: location.lat, lng: location.lng, label: 'موقعك', popup: 'موقع التوصيل' }]}
-                  className="h-36 w-full"
-                />
-                <div className="flex items-center gap-1.5 bg-primary/10 px-2.5 py-1.5 text-[11px] text-primary">
-                  <Check size={13} /> تم إرفاق رابط خرائط جوجل مع الطلب
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-
-      {/* طريقة الدفع */}
-      <div className="panel p-3.5 mt-3 space-y-2">
-        <div className="text-[12px] font-bold text-white/55">طريقة الدفع</div>
-        {[
-          { key: 'cash', label: 'الدفع عند الاستلام كاش', icon: Wallet },
-          { key: 'card', label: 'مدى / شبكة عند الاستلام', icon: CreditCard },
-        ].map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => {
-              setPayment(key)
-              setPaymentTouched(true)
-            }}
-            className={`w-full flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-right transition ${
-              payment === key ? 'border-primary/70 bg-primary/12' : 'border-white/10 bg-white/[0.03]'
-            }`}
-          >
-            <Icon size={17} className={payment === key ? 'text-primary' : 'text-white/40'} />
-            <span className="flex-1 text-[13px] font-bold">{label}</span>
-            <span className={`h-[18px] w-[18px] rounded-full border grid place-items-center ${
-              payment === key ? 'border-primary bg-primary' : 'border-white/30'
-            }`}>
-              {payment === key && <Check size={12} className="text-[#1a1407]" strokeWidth={3} />}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {/* ملاحظات */}
-      <div className="panel p-3.5 mt-3">
-        <div className="text-[12px] font-bold text-white/55 mb-1.5">ملاحظات عامة على الطلب</div>
-        <textarea className="field" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="أي تعليمات إضافية للمطعم أو للمندوب" />
-      </div>
-
-      {/* الملخص */}
-      <div className="panel p-3.5 mt-3 space-y-1.5 text-[13px]">
-        <div className="flex justify-between text-white/60"><span>المجموع الفرعي</span><span>{money(subtotal)}</span></div>
-        {discount > 0 && <div className="flex justify-between text-emerald-300"><span>الخصم {coupon?.code ? `(${coupon.code})` : ''}</span><span>-{money(discount)}</span></div>}
-        {orderType === 'delivery' && <div className="flex justify-between text-white/60"><span>رسوم التوصيل</span><span>{money(deliveryFee)}</span></div>}
-        <div className="h-px bg-white/10 my-1" />
-        <div className="flex justify-between items-center">
-          <span className="font-bold">الإجمالي</span>
-          <span className="text-lg font-extrabold gold-text">{money(grandTotal)}</span>
-        </div>
-      </div>
-
-      {error && (
-        <p className="mt-3 rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 py-2 text-[12.5px] text-rose-200">{error}</p>
-      )}
-
-      <button type="button" onClick={submit} disabled={sending} className="btn-gold w-full py-3.5 mt-3 text-[15px] flex items-center justify-center gap-2">
-        {sending ? (<><Loader2 size={18} className="animate-spin" /> جاري إرسال الطلب...</>) : 'تأكيد وإرسال الطلب'}
-      </button>
-      <p className="text-center text-[10.5px] text-white/30 mt-2 flex items-center justify-center gap-1">
-        <MapPin size={11} /> سنرسل تفاصيل الطلب للمطعم ونعرض لك حالة الطلب مباشرة
-      </p>
-    </div>
-  )
-      }
+        <div className="panel p-3 mb-3 flex items-start gap-2 border-amber-300 bg-amber-50 text-amber-900 text-[12px]">
+          <AlertTriangle size={17}
