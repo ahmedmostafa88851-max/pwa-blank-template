@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
-import { Sparkles, MessageCircle, CheckCircle2, Users, CalendarDays, Crown, UtensilsCrossed } from 'lucide-react'
+import { Sparkles, MessageCircle, CheckCircle2, Users, CalendarDays, Layers, Package } from 'lucide-react'
 import { share } from '../lib/share'
 import { auth } from '../lib/auth'
 import { db } from '../lib/db'
@@ -10,17 +10,17 @@ import { BRAND } from '../constants'
 const TYPES = [
   {
     key: 'buffet',
-    label: 'بوفيه مفتوح',
-    icon: UtensilsCrossed,
-    hint: 'تشكيلة متكاملة من المشويات، الأطباق الرئيسية، الإيدامات، السلطات، والحلويات مع التجهيز الكامل',
-    quickTags: ['بوفيه مناسبة عائلية', 'بوفيه حفل زواج / ملكة', 'بوفيه وليمة عمل / ضيوف', 'تجهيز مع سخانات وطاقم خدمة'],
+    label: 'الباقة الأساسية',
+    icon: Package,
+    hint: 'خيار مناسب للتجمعات والفعاليات مع تجهيز منسق ومتكامل حسب الطلب',
+    quickTags: ['مناسبة عائلية', 'فعالية أو اجتماع', 'طلب مسبق', 'تجهيز وتنسيق كامل'],
   },
   {
     key: 'royal',
-    label: 'سفر ملكية',
-    icon: Crown,
-    hint: 'تيس كامل أو نص تيس (مندي / حنيذ / مظبي) مع الرز الفاخر، الإيدامات، السلطات، والمقبلات',
-    quickTags: ['تيس كامل مندي', 'تيس كامل حنيذ', 'نص تيس مع الرز والإيدامات', 'سفرة ملكية متكاملة للولائم'],
+    label: 'الباقة المتكاملة',
+    icon: Layers,
+    hint: 'خيار أوسع للمناسبات الكبرى والطلبات الخاصة مع مرونة في التفاصيل والكميات',
+    quickTags: ['مناسبة كبرى', 'باقة مخصصة', 'تحديد موعد مسبق', 'تنسيق تفاصيل إضافية'],
   },
 ]
 
@@ -71,7 +71,7 @@ export default function Booking() {
   }, [])
 
   const numbers = Array.isArray(settings?.whatsapp) ? settings.whatsapp : []
-  const brandName = settings?.restaurantName || BRAND.name
+  const brandName = settings?.restaurantName || settings?.brandName || BRAND.name
   const activeType = TYPES.find((x) => x.key === type) || TYPES[0]
   const todayIso = new Date().toISOString().split('T')[0]
 
@@ -91,8 +91,8 @@ export default function Booking() {
       `النوع: ${t}`,
       name.trim() ? `الاسم: ${name.trim()}` : '',
       phone.trim() ? `الجوال: ${normalizePhone(phone) || phone.trim()}` : '',
-      guests.trim() ? `عدد الضيوف التقريبي: ${guests.trim()}` : '',
-      date ? `تاريخ المناسبة: ${date}` : '',
+      guests.trim() ? `العدد التقريبي: ${guests.trim()}` : '',
+      date ? `التاريخ: ${date}` : '',
       place.trim() ? `الموقع / الحي: ${place.trim()}` : '',
       notes.trim() ? `تفاصيل وملاحظات: ${notes.trim()}` : '',
     ].filter(Boolean).join('\n')
@@ -104,7 +104,7 @@ export default function Booking() {
     if (!name.trim()) return setError('الرجاء كتابة الاسم')
     if (!/^05\d{8}$/.test(cleanPhone)) return setError('رقم الجوال غير صحيح — اكتبه بصيغة 05xxxxxxxx')
     const num = numbers[targetIndex] || numbers[0]
-    if (!num) return setError('لا يوجد رقم واتساب مضبوط حاليًا، تواصل معنا هاتفيًا.')
+    if (!num) return setError('لا يوجد رقم واتساب مضبوط حاليًا، يمكنك التواصل هاتفيًا.')
 
     share.whatsappOrder({
       phone: num,
@@ -128,26 +128,25 @@ export default function Booking() {
   return (
     <div className="max-w-2xl mx-auto w-full px-3 md:px-6 pt-4 pb-28 md:pb-12">
       <div className="panel p-4 relative overflow-hidden">
-        <div className="absolute -top-12 left-1/2 -translate-x-1/2 h-32 w-32 rounded-full bg-primary/20 blur-3xl pointer-events-none" />
         <div className="relative">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10.5px] font-bold text-primary">
-            <Sparkles size={12} /> قسم الحفلات والمناسبات الخارجية
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10.5px] font-bold text-slate-800">
+            <Sparkles size={12} /> قسم الحجوزات والطلبات الخاصة
           </div>
           <h1 className="font-display gold-text text-2xl md:text-3xl mt-2 leading-tight">
-            البوفيهات المفتوحة والسفر الملكية
+            حجز الباقات والخدمات
           </h1>
-          <p className="text-[12.5px] text-white/55 mt-1.5 leading-relaxed">
-            جهّز تفاصيل مناسبتك أو وليمتك وسيتواصل معك مسؤول الحفلات والمناسبات في بيت الفخامة لتأكيد الأصناف والأسعار.
+          <p className="text-[12.5px] text-slate-600 mt-1.5 leading-relaxed">
+            جهّز تفاصيل طلبك أو مناسبتك وسيتم التواصل معك لتأكيد التفاصيل والأسعار.
           </p>
         </div>
       </div>
 
       {sent ? (
         <div className="panel p-5 mt-3 text-center">
-          <CheckCircle2 className="mx-auto text-emerald-300" size={36} />
+          <CheckCircle2 className="mx-auto text-emerald-600" size={36} />
           <h2 className="font-display gold-text text-xl mt-2">تم تجهيز استفسارك بنجاح</h2>
-          <p className="text-[12.5px] text-white/55 mt-1.5 leading-relaxed">
-            فتحنا لك واتساب المطعم مع تفاصيل المناسبة — اضغط إرسال داخل واتساب ليصلنا طلبك مباشرة.
+          <p className="text-[12.5px] text-slate-600 mt-1.5 leading-relaxed">
+            فتحنا لك واتساب مع تفاصيل الطلب — اضغط إرسال داخل واتساب ليصل استفسارك مباشرة.
             إن لم يفتح واتساب تلقائيًا، استخدم الأزرار بالأسفل.
           </p>
           <div className="space-y-2 mt-4">
@@ -160,15 +159,15 @@ export default function Booking() {
                   ? 'btn-gold w-full py-2.5 text-[13px] flex items-center justify-center gap-2'
                   : 'btn-ghost w-full py-2.5 text-[13px] font-bold flex items-center justify-center gap-2'}
               >
-                <MessageCircle size={15} /> إرسال إلى واتساب {numbers.length > 1 ? `(${i + 1})` : 'المطعم'}
-                <span className="opacity-65 text-[11px]" dir="ltr">{n}</span>
+                <MessageCircle size={15} /> إرسال إلى واتساب {numbers.length > 1 ? `(${i + 1})` : ''}
+                <span className="opacity-70 text-[11px]" dir="ltr">{n}</span>
               </button>
             ))}
           </div>
           <button
             type="button"
             onClick={() => setSent(false)}
-            className="text-[12px] text-white/45 mt-4 hover:text-primary"
+            className="text-[12px] text-slate-500 mt-4 hover:text-slate-900"
           >
             تعديل بيانات الاستفسار
           </button>
@@ -185,18 +184,18 @@ export default function Booking() {
                   type="button"
                   onClick={() => setType(t.key)}
                   className={`panel p-3.5 text-right transition ${
-                    active ? 'border-primary/70 bg-primary/10' : 'hover:border-primary/35'
+                    active ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900' : 'hover:border-slate-300'
                   }`}
                 >
                   <div className="flex items-center gap-2">
                     <span className={`h-7 w-7 grid place-items-center rounded-lg border ${
-                      active ? 'border-primary/50 bg-primary/15 text-primary' : 'border-white/10 bg-white/[0.04] text-white/50'
+                      active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-slate-50 text-slate-600'
                     }`}>
                       <Icon size={15} />
                     </span>
-                    <span className={`text-[14px] font-bold ${active ? 'text-primary' : ''}`}>{t.label}</span>
+                    <span className={`text-[14px] font-bold ${active ? 'text-slate-900' : 'text-slate-800'}`}>{t.label}</span>
                   </div>
-                  <div className="text-[11px] text-white/45 mt-1.5 leading-snug">{t.hint}</div>
+                  <div className="text-[11px] text-slate-500 mt-1.5 leading-snug">{t.hint}</div>
                 </button>
               )
             })}
@@ -207,11 +206,11 @@ export default function Booking() {
             <input className="field" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="رقم الجوال (05xxxxxxxx)" inputMode="tel" />
             <div className="grid grid-cols-2 gap-2">
               <div className="relative">
-                <Users size={14} className="absolute top-3.5 right-3 text-white/30 pointer-events-none" />
-                <input className="field pr-8" value={guests} onChange={(e) => setGuests(e.target.value)} placeholder="عدد الضيوف" inputMode="numeric" />
+                <Users size={14} className="absolute top-3.5 right-3 text-slate-400 pointer-events-none" />
+                <input className="field pr-8" value={guests} onChange={(e) => setGuests(e.target.value)} placeholder="العدد التقريبي" inputMode="numeric" />
               </div>
               <div className="relative">
-                <CalendarDays size={14} className="absolute top-3.5 right-3 text-white/30 pointer-events-none" />
+                <CalendarDays size={14} className="absolute top-3.5 right-3 text-slate-400 pointer-events-none" />
                 <input type="date" min={todayIso} className="field pr-8" value={date} onChange={(e) => setDate(e.target.value)} />
               </div>
             </div>
@@ -219,14 +218,14 @@ export default function Booking() {
 
             {/* خيارات سريعة لإضافتها للتفاصيل بضغطة */}
             <div className="pt-1">
-              <div className="text-[11px] text-white/45 mb-1.5">إضافات سريعة للتفاصيل:</div>
+              <div className="text-[11px] text-slate-500 mb-1.5">إضافات سريعة للتفاصيل:</div>
               <div className="flex flex-wrap gap-1.5">
                 {activeType.quickTags.map((tag) => (
                   <button
                     key={tag}
                     type="button"
                     onClick={() => appendTag(tag)}
-                    className="rounded-full border border-primary/30 bg-primary/8 px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary/15"
+                    className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-800 hover:bg-slate-100"
                   >
                     + {tag}
                   </button>
@@ -239,25 +238,25 @@ export default function Booking() {
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="تفاصيل المناسبة، الأصناف المطلوبة، وقت التقديم، أو أي ملاحظات أخرى"
+              placeholder="تفاصيل الطلب، الوقت المطلوب، أو أي ملاحظات أخرى"
             />
           </div>
 
           {error && (
-            <p className="mt-3 rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 py-2 text-[12.5px] text-rose-200">{error}</p>
+            <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] font-medium text-rose-700">{error}</p>
           )}
 
           <button type="button" onClick={() => submit(0)} className="btn-gold w-full py-3.5 mt-3 text-[15px] flex items-center justify-center gap-2">
             <MessageCircle size={17} /> إرسال الاستفسار عبر واتساب
           </button>
-          <p className="text-center text-[10.5px] text-white/35 mt-2">
-            سيتم تسجيل استفسارك لدى المطعم وفتح واتساب مباشرة للتواصل السريع.
+          <p className="text-center text-[10.5px] text-slate-400 mt-2">
+            سيتم تسجيل استفسارك وفتح واتساب مباشرة للتواصل السريع.
           </p>
         </>
       )}
 
-      <Link to="/" className="block text-center text-[12px] text-white/45 mt-4 hover:text-primary">
-        الرجوع للمنيو
+      <Link to="/" className="block text-center text-[12px] text-slate-500 mt-4 hover:text-slate-900">
+        الرجوع إلى الرئيسية
       </Link>
     </div>
   )
