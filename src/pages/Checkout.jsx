@@ -315,7 +315,6 @@ export default function Checkout() {
       // عدم إيقاف إتمام الطلب
     }
   }
-
   const tryPersistRemoteOrder = async (payload, fallbackId) => {
     const attempts = [
       () => db.insertShared('orders', payload, fallbackId),
@@ -483,4 +482,250 @@ export default function Checkout() {
             <div>
               <div className="text-[13px] font-extrabold">توصيل للعنوان</div>
               <div className={`text-[11px] ${orderType === 'delivery' ? 'text-slate-300' : 'text-slate-500'}`}>
-                {
+                {deliveryFee > 0 ? `رسوم التوصيل ${money(deliveryFee)}` : 'توصيل مباشر'}
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setOrderType('pickup')}
+            className={`rounded-xl border p-3 text-right transition flex items-center gap-2.5 ${
+              orderType === 'pickup'
+                ? 'border-slate-900 bg-slate-900 text-white'
+                : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
+            }`}
+          >
+            <Store size={18} className="shrink-0" />
+            <div>
+              <div className="text-[13px] font-extrabold">استلام من الفرع</div>
+              <div className={`text-[11px] ${orderType === 'pickup' ? 'text-slate-300' : 'text-slate-500'}`}>
+                بدون رسوم توصيل
+              </div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* بيانات العميل والعنوان */}
+      <div className="panel p-3.5 mb-3 space-y-3">
+        <div className="text-[12px] font-bold text-slate-700">بيانات العميل</div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label className="block text-[11.5px] font-bold text-slate-600 mb-1">الاسم الكامل</label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="اكتب اسمك"
+              className="field py-2.5 text-[13px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[11.5px] font-bold text-slate-600 mb-1">رقم الجوال</label>
+            <input
+              type="tel"
+              dir="ltr"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="05xxxxxxxx"
+              className="field py-2.5 text-[13px] text-left"
+            />
+          </div>
+        </div>
+
+        {orderType === 'delivery' && (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11.5px] font-bold text-slate-600 mb-1">الحي</label>
+                <input
+                  type="text"
+                  value={district}
+                  onChange={(e) => setDistrict(e.target.value)}
+                  placeholder="اسم الحي"
+                  className="field py-2.5 text-[13px]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11.5px] font-bold text-slate-600 mb-1">الشارع / وصف الموقع</label>
+                <input
+                  type="text"
+                  value={street}
+                  onChange={(e) => setStreet(e.target.value)}
+                  placeholder="الشارع، رقم المنزل أو معلم قريب"
+                  className="field py-2.5 text-[13px]"
+                />
+              </div>
+            </div>
+
+            <div className="pt-1">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[11.5px] font-bold text-slate-600 flex items-center gap-1">
+                  <MapPin size={14} className="text-slate-500" /> تحديد الموقع على الخريطة (اختياري)
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {location && (
+                    <button
+                      type="button"
+                      onClick={() => setLocation(null)}
+                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:text-slate-900"
+                    >
+                      <X size={12} /> إزالة الموقع
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={grabLocation}
+                    disabled={gpsBusy}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-900 px-3 py-1 text-[11px] font-extrabold text-white disabled:opacity-60"
+                  >
+                    {gpsBusy ? <Loader2 size={12} className="animate-spin" /> : <Navigation size={12} />}
+                    {gpsBusy ? 'جاري التحديد...' : 'تحديد موقعي الحالي'}
+                  </button>
+                </div>
+              </div>
+
+              {gpsErr && (
+                <div className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11.5px] text-amber-800">
+                  {gpsErr}
+                </div>
+              )}
+
+              <MapView
+                location={location}
+                onChange={(nextLoc) => {
+                  if (nextLoc && typeof nextLoc.lat === 'number' && typeof nextLoc.lng === 'number') {
+                    setLocation({
+                      lat: nextLoc.lat,
+                      lng: nextLoc.lng,
+                      link: nextLoc.link || `https://www.google.com/maps?q=${nextLoc.lat},${nextLoc.lng}`,
+                    })
+                  }
+                }}
+              />
+
+              {location?.link && (
+                <div className="mt-1.5 flex items-center justify-between text-[11px] text-emerald-700 font-bold">
+                  <span>تم حفظ إحداثيات الموقع</span>
+                  <a href={location.link} target="_blank" rel="noreferrer" className="underline">
+                    فتح في خرائط جوجل
+                  </a>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        <div>
+          <label className="block text-[11.5px] font-bold text-slate-600 mb-1">ملاحظات إضافية (اختياري)</label>
+          <textarea
+            rows={2}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="أي تعليمات خاصة بالطلب أو التوصيل..."
+            className="field py-2 text-[12.5px]"
+          />
+        </div>
+      </div>
+
+      {/* طريقة الدفع */}
+      <div className="panel p-3.5 mb-3">
+        <div className="text-[12px] font-bold text-slate-700 mb-2">طريقة الدفع</div>
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            { key: 'cash', label: 'نقدًا', Icon: Wallet },
+            { key: 'card', label: 'شبكة / بطاقة', Icon: CreditCard },
+            { key: 'transfer', label: 'تحويل بنكي', Icon: Check },
+          ].map(({ key, label, Icon }) => {
+            const active = payment === key
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  setPayment(key)
+                  setPaymentTouched(true)
+                }}
+                className={`rounded-xl border py-2.5 px-2 text-center transition flex flex-col items-center gap-1 ${
+                  active
+                    ? 'border-slate-900 bg-slate-900 text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                }`}
+              >
+                <Icon size={16} />
+                <span className="text-[12px] font-bold">{label}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* ملخص الطلب */}
+      <div className="panel p-3.5 mb-3">
+        <div className="text-[12px] font-bold text-slate-700 mb-2">ملخص الطلب ({items.length})</div>
+        <div className="space-y-1.5 text-[12.5px]">
+          {items.map((it, idx) => (
+            <div key={`${it.id}-${idx}`} className="flex justify-between gap-2">
+              <div className="min-w-0">
+                <span className="font-bold text-slate-900">{it.name}</span>
+                {it.optionLabel && <span className="text-slate-500"> — {it.optionLabel}</span>}
+                <span className="text-slate-500"> × {it.qty}</span>
+              </div>
+              <span className="font-bold text-slate-900 shrink-0">
+                {Number(it.price) > 0 ? money(Number(it.price) * (Number(it.qty) || 1)) : '—'}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div className="h-px bg-slate-200 my-2.5" />
+
+        <div className="space-y-1 text-[12.5px]">
+          <div className="flex justify-between text-slate-600">
+            <span>المجموع الفرعي</span>
+            <span>{money(Number(subtotal) || 0)}</span>
+          </div>
+          {Number(discount) > 0 && (
+            <div className="flex justify-between text-emerald-700 font-bold">
+              <span>الخصم {coupon?.code ? `(${coupon.code})` : ''}</span>
+              <span>-{money(Number(discount) || 0)}</span>
+            </div>
+          )}
+          {orderType === 'delivery' && (
+            <div className="flex justify-between text-slate-600">
+              <span>رسوم التوصيل</span>
+              <span>{money(deliveryFee)}</span>
+            </div>
+          )}
+          <div className="flex justify-between items-center pt-1.5">
+            <span className="font-extrabold text-slate-900">الإجمالي النهائي</span>
+            <span className="text-lg font-extrabold gold-text">{money(grandTotal)}</span>
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[12.5px] font-bold text-rose-700">
+          {error}
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={submit}
+        disabled={sending}
+        className="btn-gold w-full py-3 text-[14px] flex items-center justify-center gap-2 disabled:opacity-60"
+      >
+        {sending ? (
+          <>
+            <Loader2 size={17} className="animate-spin" /> جاري تأكيد الطلب...
+          </>
+        ) : (
+          `تأكيد الطلب • ${money(grandTotal)}`
+        )}
+      </button>
+    </div>
+  )
+}
