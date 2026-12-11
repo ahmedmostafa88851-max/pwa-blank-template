@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react'
 
-const CART_KEY = 'fakhama_cart_v1'
-const COUPON_KEY = 'fakhama_coupon_v1'
+const CART_KEY = 'template_cart_v1'
+const COUPON_KEY = 'template_coupon_v1'
 
 const CartContext = createContext(null)
 
