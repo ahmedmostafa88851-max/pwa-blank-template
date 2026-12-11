@@ -20,7 +20,7 @@ const MyOrdersPage = lazy(() => import('./pages/MyOrders'))
 const BookingPage = lazy(() => import('./pages/Booking'))
 const AdminPage = lazy(() => import('./pages/Admin'))
 
-const WHATSAPP_MARKETING_PHONE = '966558507929'
+const WHATSAPP_MARKETING_PHONE = ''
 
 function useIsAppOwner() {
   const [isOwner, setIsOwner] = useState(() => {
@@ -51,7 +51,7 @@ function useIsAppOwner() {
 
 function RouteFallback() {
   return (
-    <div className="min-h-[45dvh] flex items-center justify-center px-4 text-[12.5px] text-white/45">
+    <div className="min-h-[45dvh] flex items-center justify-center px-4 text-[12.5px] text-slate-500">
       جاري فتح الصفحة...
     </div>
   )
@@ -82,12 +82,12 @@ function SideNav({ isOwner }) {
   const navigate = useNavigate()
 
   const links = [
-    { to: '/', label: 'الرئيسية والمنيو', icon: Home, end: true },
+    { to: '/', label: 'الرئيسية', icon: Home, end: true },
     { to: '/offers', label: 'العروض', icon: Sparkles },
-    { to: '/buffets', label: 'بوفيهات وسفر ملكية', icon: Sparkles },
-    { to: '/cart', label: 'سلة الطلبات', icon: ShoppingBag },
+    { to: '/buffets', label: 'الخدمات والباقات', icon: Sparkles },
+    { to: '/cart', label: 'السلة', icon: ShoppingBag },
     { to: '/orders', label: 'حسابي', icon: User },
-    { to: '/booking', label: 'حجز المناسبات', icon: Sparkles },
+    { to: '/booking', label: 'الحجوزات', icon: Sparkles },
     ...(isOwner ? [{ to: '/admin', label: 'لوحة التحكم', icon: ShieldCheck }] : []),
   ]
 
@@ -105,12 +105,12 @@ function SideNav({ isOwner }) {
   }
 
   return (
-    <aside className="hidden md:flex w-60 shrink-0 flex-col gap-1 border-l border-primary/15 bg-[#0a0a0d] px-3 py-5 overflow-y-auto">
+    <aside className="hidden md:flex w-60 shrink-0 flex-col gap-1 border-l border-slate-200 bg-white px-3 py-5 overflow-y-auto">
       <div className="px-2 mb-2">
         <div className="font-display gold-text text-lg leading-tight">
-          {settings?.restaurantName || BRAND.name}
+          {settings?.restaurantName || settings?.brandName || BRAND.name}
         </div>
-        <div className="text-[10.5px] text-white/35">
+        <div className="text-[10.5px] text-slate-500">
           {settings?.tagline || BRAND.tagline}
         </div>
       </div>
@@ -123,15 +123,15 @@ function SideNav({ isOwner }) {
           className={({ isActive }) =>
             `flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-bold transition-colors ${
               isActive
-                ? 'bg-primary/12 text-primary border border-primary/30'
-                : 'text-white/50 border border-transparent hover:text-white/80 hover:bg-white/[0.04]'
+                ? 'bg-slate-900 text-white border border-slate-900'
+                : 'text-slate-600 border border-transparent hover:text-slate-900 hover:bg-slate-100'
             }`
           }
         >
           <Icon size={16} />
           <span className="flex-1">{label}</span>
           {to === '/cart' && count > 0 && (
-            <span className="rounded-full bg-primary px-1.5 text-[10px] font-extrabold text-[#1a1407]">
+            <span className="rounded-full bg-slate-900 text-white px-1.5 text-[10px] font-extrabold">
               {count}
             </span>
           )}
@@ -141,26 +141,26 @@ function SideNav({ isOwner }) {
       <button
         type="button"
         onClick={goVideos}
-        className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-bold text-white/50 border border-transparent hover:text-primary hover:bg-primary/8 transition-colors text-right"
+        className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-bold text-slate-600 border border-transparent hover:text-slate-900 hover:bg-slate-100 transition-colors text-right"
       >
         <Video size={16} />
-        <span className="flex-1">فيديو البوفيهات</span>
+        <span className="flex-1">معرض الفيديو</span>
       </button>
 
       {count > 0 && (
-        <div className="mt-2 rounded-xl border border-primary/25 bg-primary/8 px-3 py-2 text-[11.5px] font-bold text-primary">
+        <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11.5px] font-bold text-slate-800">
           إجمالي السلة: {money(subtotal)}
         </div>
       )}
 
-      <div className="mt-auto pt-4 border-t border-white/8">
-        <div className="text-[10.5px] font-bold text-white/40 mb-1.5">أرقام التواصل</div>
+      <div className="mt-auto pt-4 border-t border-slate-200">
+        <div className="text-[10.5px] font-bold text-slate-500 mb-1.5">أرقام التواصل</div>
         <div className="space-y-1">
           {(settings?.phones || []).map((p) => (
             <a
               key={p}
               href={`tel:${p}`}
-              className="flex items-center gap-1.5 text-[11.5px] text-white/55 hover:text-primary"
+              className="flex items-center gap-1.5 text-[11.5px] text-slate-600 hover:text-slate-900"
               dir="ltr"
             >
               <Phone size={11} /> {p}
@@ -168,7 +168,7 @@ function SideNav({ isOwner }) {
           ))}
         </div>
         {addressText && (
-          <p className="text-[10px] text-white/25 mt-3 leading-relaxed">
+          <p className="text-[10px] text-slate-400 mt-3 leading-relaxed">
             {addressText}
           </p>
         )}
@@ -227,8 +227,8 @@ function Shell() {
   useEffect(() => {
     document.documentElement.lang = 'ar'
     document.documentElement.dir = 'rtl'
-    document.title = settings?.restaurantName || BRAND.name || 'مطاعم بيت الفخامة'
-  }, [settings?.restaurantName])
+    document.title = settings?.restaurantName || settings?.brandName || BRAND.name || 'قالب تطبيق PWA'
+  }, [settings?.restaurantName, settings?.brandName])
 
   const handleStartMenu = () => {
     navigate('/')
@@ -239,16 +239,15 @@ function Shell() {
   }
 
   const handleContactMarketing = () => {
-    const text = encodeURIComponent(
-      'السلام عليكم، أرغب بالاستفسار عن بناء وتطوير منصة طلبات وتسويق رقمي لمشروعي بعد مشاهدة تطبيق بيت الفخامة.'
-    )
+    if (!WHATSAPP_MARKETING_PHONE) return
+    const text = encodeURIComponent('السلام عليكم، أرغب بالاستفسار عن الخدمات.')
     window.open(`https://wa.me/${WHATSAPP_MARKETING_PHONE}?text=${text}`, '_blank', 'noopener,noreferrer')
   }
 
   return (
     <div
       id="app-shell"
-      className="min-h-dvh flex flex-col bg-[#08080a] text-[#f3ecdd]"
+      className="min-h-dvh flex flex-col bg-slate-50 text-slate-900"
     >
       <SecretAdminTrigger />
       <WelcomeIntroModal
@@ -293,4 +292,4 @@ export default function App() {
       </CartProvider>
     </HashRouter>
   )
-    }
+}
