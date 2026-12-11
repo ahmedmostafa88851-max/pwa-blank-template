@@ -1,0 +1,491 @@
+// OrdersTab.jsx
+import { useEffect, useMemo, useState } from 'react'
+import { createClient } from '@supabase/supabase-js'
+import { Phone, MessageCircle, MapPin, ChevronDown, RefreshCw, Loader2, Inbox } from 'lucide-react'
+import { useLiveShared } from '../../lib/useLive'
+import { db } from '../../lib/db'
+import { share } from '../../lib/share'
+import MapView from '../MapView'
+import {
+  STATUSES, statusMeta, money, formatDate, ORDER_TYPE_LABEL, PAYMENT_LABEL, buildOrderMessage,
+} from '../../constants'
+
+const LOCAL_ORDERS_KEY = 'fakhama_local_orders_v1'
+const DELIVERY_SUPABASE_URL = 'https://hgvdfxwryrgiltjeojiw.supabase.co'
+const DELIVERY_SUPABASE_KEY = 'sb_publishable_22uvtFKPYNze_6kRmn-ilg_CL5FlJt8'
+
+const deliverySupabase = createClient(DELIVERY_SUPABASE_URL, DELIVERY_SUPABASE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+})
+
+function mapArabicStatusToDelivery(status) {
+  const s = String(status || '').trim()
+  const lower = s.toLowerCase()
+  if (s.includes('مكتمل') || lower === 'delivered') return 'delivered'
+  if (s.includes('مندوب') || s.includes('توصيل') || s.includes('طريق') || lower === 'picked' || lower === 'on_the_way') {
+    return 'picked'
+  }
+  if (s.includes('تحضير') || s.includes('تجهيز') || lower === 'preparing') return 'preparing'
+  if (s.includes('مقبول') || lower === 'accepted') return 'accepted'
+  if (s.includes('ملغي') || lower === 'cancelled' || lower === 'canceled') return 'cancelled'
+  return 'assigned'
+}
+
+async function syncDeliveryOrderStatus(orderObj, status) {
+  const candidates = [
+    orderObj?.id,
+    orderObj?.orderNo,
+    orderObj?.orderNumber,
+    orderObj?.code,
+  ]
+    .filter((v) => v !== undefined && v !== null && String(v).trim() !== '')
+    .map((v) => String(v).trim())
+
+  if (!candidates.length) return
+
+  const cleanDigitsList = candidates.map((c) => c.replace(/^#?BF-?/i, '').trim()).filter(Boolean)
+  const allKeys = new Set([...candidates, ...cleanDigitsList])
+  const deliveryStatus = mapArabicStatusToDelivery(status)
+
+  try {
+    const { data: rows } = await deliverySupabase
+      .from('orders')
+      .select('id, code, order_no, order_number, status')
+      .limit(150)
+
+    if (!Array.isArray(rows) || !rows.length) return
+
+    const matchedRows = rows.filter((r) => {
+      const rKeys = [
+        r.id,
+        r.code,
+        r.order_no,
+        r.order_number,
+        String(r.code || '').replace(/^#?BF-?/i, '').trim(),
+      ]
+        .filter((v) => v !== undefined && v !== null && String(v).trim() !== '')
+        .map((v) => String(v).trim())
+
+      return rKeys.some((k) => allKeys.has(k))
+    })
+
+    for (const row of matchedRows) {
+      await deliverySupabase
+        .from('orders')
+        .update({ status: deliveryStatus })
+        .eq('id', row.id)
+    }
+  } catch {
+    // تجاهل خطأ المزامنة الفرعية إذا لم يكن الطلب منقولاً لقاعدة التوصيل بعد
+  }
+}
+
+function normalizeOrder(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const inner = raw.data && typeof raw.data === 'object' ? raw.data : {}
+  const merged = {
+    ...inner,
+    ...raw,
+    id: raw.id ?? inner.id,
+    orderNo: raw.orderNo ?? inner.orderNo,
+    orderNumber: raw.orderNumber ?? inner.orderNumber,
+    status: raw.status ?? inner.status ?? 'جديد',
+    createdAt: raw.createdAt ?? inner.createdAt,
+  }
+  return merged
+}
+
+function readLocalOrders() {
+  try {
+    const raw = localStorage.getItem(LOCAL_ORDERS_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed.map(normalizeOrder).filter(Boolean) : []
+  } catch {
+    return []
+  }
+}
+
+function updateLocalOrderStatus(orderObj, status) {
+  try {
+    const ids = new Set(
+      [orderObj?.id, orderObj?.orderNo, orderObj?.orderNumber]
+        .filter((v) => v !== undefined && v !== null && String(v).trim() !== '')
+        .map(String),
+    )
+    const list = readLocalOrders()
+    const next = list.map((o) => {
+      if (!o) return o
+      const match =
+        ids.has(String(o.id ?? '')) ||
+        ids.has(String(o.orderNo ?? '')) ||
+        ids.has(String(o.orderNumber ?? ''))
+      return match ? { ...o, status } : o
+    })
+    localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(next))
+  } catch {
+    // تجاهل أخطاء التخزين المحلي
+  }
+}
+
+function orderKey(o) {
+  return String(o?.id || o?.orderNo || o?.orderNumber || '')
+}
+
+function orderTimestamp(o) {
+  const t = o?.createdAt ? Date.parse(o.createdAt) : NaN
+  return Number.isFinite(t) ? t : 0
+}
+
+function toIntl(phone) {
+  const d = String(phone || '').replace(/\D/g, '')
+  if (d.startsWith('966')) return d
+  if (d.startsWith('0')) return `966${d.slice(1)}`
+  if (d.length === 9) return `966${d}`
+  return d
+}
+
+function isPickupOrder(order) {
+  const rawType = String(
+    order?.orderType || order?.type || order?.deliveryType || '',
+  )
+    .trim()
+    .toLowerCase()
+
+  return (
+    rawType.includes('pickup') ||
+    rawType.includes('takeaway') ||
+    rawType.includes('self') ||
+    rawType.includes('استلام')
+  )
+}
+
+function isDriverStatus(step) {
+  const key = String(step?.key || '').trim().toLowerCase()
+  const label = String(step?.label || '').trim().toLowerCase()
+  return (
+    key.includes('مندوب') ||
+    key.includes('توصيل') ||
+    key.includes('driver') ||
+    key.includes('courier') ||
+    key.includes('delivery') ||
+    label.includes('مندوب') ||
+    label.includes('توصيل') ||
+    label.includes('driver') ||
+    label.includes('courier') ||
+    label.includes('delivery')
+  )
+}
+
+function buildCustomerStatusMessage(orderObj, settings) {
+  const raw = String(orderObj?.status || '').trim()
+  const lower = raw.toLowerCase()
+  const customerName = orderObj?.customer?.name || orderObj?.customerName || 'عميلنا العزيز'
+  const orderNumber = orderObj?.orderNo || orderObj?.orderNumber || orderObj?.id || ''
+  const isPickup = isPickupOrder(orderObj)
+
+  if (raw.includes('تحضير') || raw.includes('تجهيز') || lower.includes('prepar')) {
+    return `مرحبًا ${customerName}، طلبك رقم ${orderNumber} قيد التحضير الآن في مطاعم بيت الفخامة.`
+  }
+
+  if (
+    raw.includes('مندوب') ||
+    raw.includes('توصيل') ||
+    raw.includes('طريق') ||
+    lower.includes('driver') ||
+    lower.includes('delivery') ||
+    lower.includes('way')
+  ) {
+    return `مرحبًا ${customerName}، طلبك رقم ${orderNumber} خرج الآن مع المندوب في طريقه إليك.`
+  }
+
+  if (
+    raw.includes('مكتمل') ||
+    raw.includes('تسليم') ||
+    raw.includes('تم') ||
+    lower.includes('complet') ||
+    lower.includes('deliver') ||
+    lower.includes('done')
+  ) {
+    if (isPickup) {
+      return `مرحبًا ${customerName}، تم تجهيز طلبك رقم ${orderNumber} في مطاعم بيت الفخامة وهو جاهز الآن، يمكنك التفضل باستلامه في أي وقت، ونسعد بخدمتك دائماً.`
+    }
+    return `مرحبًا ${customerName}، تم تسليم طلبك رقم ${orderNumber} بنجاح، نسعد بخدمتك دائماً في مطاعم بيت الفخامة.`
+  }
+
+  if (raw.includes('ملغي') || raw.includes('إلغاء') || raw.includes('الغاء') || lower.includes('cancel')) {
+    return `مرحبًا ${customerName}، نعتذر منك؛ تم إلغاء الطلب رقم ${orderNumber} في مطاعم بيت الفخامة.`
+  }
+
+  const lead =
+    raw.includes('مقبول') || raw.includes('قبول') || lower.includes('accept')
+      ? `مرحبًا ${customerName}، تم قبول طلبك رقم ${orderNumber} من مطاعم بيت الفخامة، وهذه تفاصيل طلبك:`
+      : `مرحبًا ${customerName}، تم استلام طلبك رقم ${orderNumber} في مطاعم بيت الفخامة، وهذه تفاصيل طلبك:`
+
+  return `${lead}\n\n${buildOrderMessage(orderObj, settings)}`
+}
+
+export default function OrdersTab({ settings }) {
+  const { data, loading, refetch } = useLiveShared('orders', { order: '-createdAt', limit: 100 })
+  const [localVersion, setLocalVersion] = useState(0)
+  const [statusOverrides, setStatusOverrides] = useState({})
+  const [filter, setFilter] = useState('الكل')
+  const [expanded, setExpanded] = useState({})
+  const [busyId, setBusyId] = useState('')
+  const [err, setErr] = useState('')
+
+  useEffect(() => {
+    const sync = () => setLocalVersion((v) => v + 1)
+    const onStorage = (e) => {
+      if (!e || !e.key || e.key === LOCAL_ORDERS_KEY) sync()
+    }
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('focus', sync)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('focus', sync)
+    }
+  }, [])
+
+  const allOrders = useMemo(() => {
+    void localVersion
+    const remoteList = Array.isArray(data) ? data.map(normalizeOrder).filter(Boolean) : []
+    const localList = readLocalOrders()
+
+    const merged = new Map()
+    for (const loc of localList) {
+      const k = orderKey(loc)
+      if (!k) continue
+      merged.set(k, loc)
+    }
+    for (const rem of remoteList) {
+      const k = orderKey(rem)
+      if (!k) continue
+      const existing = merged.get(k)
+      merged.set(k, existing ? { ...existing, ...rem } : rem)
+    }
+
+    return Array.from(merged.values())
+      .map((o) => {
+        const k = orderKey(o)
+        const ov =
+          statusOverrides[k] ??
+          (o.id != null ? statusOverrides[String(o.id)] : undefined) ??
+          (o.orderNo != null ? statusOverrides[String(o.orderNo)] : undefined) ??
+          (o.orderNumber != null ? statusOverrides[String(o.orderNumber)] : undefined)
+        return ov ? { ...o, status: ov } : o
+      })
+      .sort((a, b) => orderTimestamp(b) - orderTimestamp(a))
+  }, [data, localVersion, statusOverrides])
+
+  const orders = useMemo(() => {
+    return filter === 'الكل' ? allOrders : allOrders.filter((o) => o.status === filter)
+  }, [allOrders, filter])
+
+  const counts = useMemo(() => {
+    return allOrders.reduce((acc, o) => {
+      acc[o.status] = (acc[o.status] || 0) + 1
+      return acc
+    }, {})
+  }, [allOrders])
+
+  const changeStatus = async (orderObj, status) => {
+    const rowKey = orderKey(orderObj)
+    const targetId = orderObj?.id ?? orderObj?.orderNo ?? orderObj?.orderNumber
+    if (!targetId) return
+
+    setBusyId(rowKey)
+    setErr('')
+
+    updateLocalOrderStatus(orderObj, status)
+    setStatusOverrides((prev) => ({
+      ...prev,
+      ...(rowKey ? { [rowKey]: status } : {}),
+      ...(orderObj?.id != null ? { [String(orderObj.id)]: status } : {}),
+      ...(orderObj?.orderNo != null ? { [String(orderObj.orderNo)]: status } : {}),
+      ...(orderObj?.orderNumber != null ? { [String(orderObj.orderNumber)]: status } : {}),
+    }))
+    setLocalVersion((v) => v + 1)
+
+    try {
+      await db.updateShared('orders', String(targetId), { status })
+      await syncDeliveryOrderStatus(orderObj, status)
+      if (typeof refetch === 'function') {
+        await refetch()
+      }
+    } catch (e) {
+      setErr(
+        e?.message
+          ? `تم تحديث الحالة محليًا، لكن تعذر تثبيتها على السيرفر: ${e.message}`
+          : 'تم تحديث الحالة محليًا، لكن تعذر تثبيتها على السيرفر.',
+      )
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <div className="text-[13px] font-bold text-white/70">الطلبات المباشرة</div>
+        <button
+          type="button"
+          onClick={() => typeof refetch === 'function' && refetch()}
+          className="flex items-center gap-1.5 text-[11px] text-white/45 hover:text-primary"
+        >
+          {loading ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
+          تحديث لحظي
+        </button>
+      </div>
+
+      {err && (
+        <div className="mb-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-200">
+          {err}
+        </div>
+      )}
+
+      <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-2">
+        {['الكل', ...STATUSES.map((s) => s.key)].map((k) => {
+          const active = filter === k
+          return (
+            <button
+              key={k}
+              onClick={() => setFilter(k)}
+              className={`shrink-0 rounded-full border px-3 py-1.5 text-[11.5px] font-bold whitespace-nowrap ${
+                active ? 'border-primary bg-primary/15 text-primary' : 'border-white/12 text-white/45'
+              }`}
+            >
+              {k}{k !== 'الكل' && counts[k] ? ` (${counts[k]})` : ''}
+            </button>
+          )
+        })}
+      </div>
+
+      {!loading && !orders.length && (
+        <div className="panel p-8 text-center mt-1">
+          <Inbox className="mx-auto text-primary/60" size={30} />
+          <p className="text-[12.5px] text-white/45 mt-2">لا توجد طلبات في هذه الحالة الآن.</p>
+        </div>
+      )}
+
+      <div className="space-y-2 mt-1">
+        {orders.map((o) => {
+          const rowKey = orderKey(o)
+          const meta = statusMeta(o.status)
+          const isOpen = !!expanded[rowKey]
+          const orderStatusButtons = isPickupOrder(o)
+            ? STATUSES.filter((s) => !isDriverStatus(s))
+            : STATUSES
+
+          return (
+            <div key={rowKey} className="panel overflow-hidden">
+              <button
+                onClick={() => setExpanded((p) => ({ ...p, [rowKey]: !p[rowKey] }))}
+                className="w-full p-3 flex items-center gap-2.5 text-right"
+              >
+                <span className="h-10 w-10 shrink-0 grid place-items-center rounded-xl bg-primary/12 border border-primary/30 text-primary font-display text-[14px]">
+                  {o.orderNo || o.orderNumber || o.id}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-[1px] text-[10px] font-bold ${meta.chip}`}>
+                      <span className={`h-1 w-1 rounded-full ${meta.dot}`} /> {meta.label}
+                    </span>
+                    <span className="text-[11px] text-white/60 font-bold truncate">{o.customer?.name || o.customerName}</span>
+                    <span className="text-[10px] text-white/30">{formatDate(o.createdAt)}</span>
+                  </div>
+                  <div className="text-[11px] text-white/40 mt-0.5 truncate">
+                    {ORDER_TYPE_LABEL[o.orderType]} • {(o.items || []).length} صنف • {PAYMENT_LABEL[o.payment]}
+                  </div>
+                </div>
+                <div className="text-left shrink-0">
+                  <div className="text-[13px] font-extrabold text-primary">{money(o.total ?? o.totalAmount)}</div>
+                  <ChevronDown size={15} className={`text-white/30 mr-auto transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                </div>
+              </button>
+
+              {isOpen && (
+                <div className="px-3 pb-3 border-t border-white/8 pt-2.5 space-y-2.5">
+                  <div className="space-y-1">
+                    {(o.items || []).map((it, i) => (
+                      <div key={i} className="flex justify-between gap-2 text-[12px]">
+                        <div className="min-w-0">
+                          <span className="font-bold">{it.name}</span>
+                          {it.optionLabel && <span className="text-white/40"> — {it.optionLabel}</span>}
+                          <span className="text-white/40"> × {it.qty}</span>
+                          {it.notes && <div className="text-[10.5px] text-white/35">{it.notes}</div>}
+                        </div>
+                        <span className="text-primary shrink-0">{it.price > 0 ? money(it.price * it.qty) : '—'}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="text-[11.5px] text-white/45 space-y-0.5 border-t border-white/8 pt-2">
+                    <div>الاسم: <span className="text-white/75">{o.customer?.name || o.customerName}</span></div>
+                    <div dir="ltr" className="text-right">الجوال: <span className="text-white/75">{o.customer?.phone || o.customerPhone}</span></div>
+                    {o.address && <div>العنوان: <span className="text-white/75">{o.address.district} — {o.address.street}</span></div>}
+                    {o.notes && <div>ملاحظات: <span className="text-white/75">{o.notes}</span></div>}
+                    {o.discount > 0 && <div>خصم: <span className="text-emerald-300">-{money(o.discount)}</span> {o.couponCode}</div>}
+                    <div>التوصيل: <span className="text-white/75">{money(o.deliveryFee || 0)}</span></div>
+                  </div>
+
+                  <div className="flex gap-1.5">
+                    <a href={`tel:${o.customer?.phone || o.customerPhone}`} className="btn-ghost flex-1 py-2 text-[12px] font-bold flex items-center justify-center gap-1.5">
+                      <Phone size={13} /> اتصال
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        share.whatsapp(
+                          toIntl(o.customer?.phone || o.customerPhone),
+                          buildCustomerStatusMessage(o, settings),
+                        )
+                      }
+                      className="btn-ghost flex-1 py-2 text-[12px] font-bold flex items-center justify-center gap-1.5"
+                    >
+                      <MessageCircle size={13} /> واتساب
+                    </button>
+                    {o.location?.link && (
+                      <a href={o.location.link} target="_blank" rel="noreferrer" className="btn-ghost flex-1 py-2 text-[12px] font-bold flex items-center justify-center gap-1.5">
+                        <MapPin size={13} /> الموقع
+                      </a>
+                    )}
+                  </div>
+
+                  {o.location?.lat && (
+                    <div className="rounded-xl overflow-hidden border border-primary/25">
+                      <MapView
+                        center={[o.location.lat, o.location.lng]}
+                        zoom={15}
+                        markers={[{ lat: o.location.lat, lng: o.location.lng, label: 'العميل', popup: o.address?.district || '' }]}
+                        className="h-40 w-full"
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <div className="text-[11px] font-bold text-white/45 mb-1.5">تحديث الحالة</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {orderStatusButtons.map((s) => (
+                        <button
+                          key={s.key}
+                          disabled={o.status === s.key || busyId === rowKey}
+                          onClick={() => changeStatus(o, s.key)}
+                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold disabled:opacity-40 ${
+                            o.status === s.key ? 'border-primary bg-primary/15 text-primary' : 'border-white/12 text-white/60'
+                          }`}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                      {busyId === rowKey && <Loader2 size={14} className="animate-spin text-primary self-center" />}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+                                                            }
