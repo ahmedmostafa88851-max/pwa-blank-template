@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 
-const INTRO_VIDEO_SRC = "/videos/baitalfakhamaintro.mp4";
-const INTRO_POSTER_SRC = "/images/baitalfakhama-intro-poster.jpg";
-const INTRO_SEEN_KEY = "bait_alfakhama_intro_seen_v1";
+const INTRO_VIDEO_SRC = "";
+const INTRO_POSTER_SRC = "";
+const INTRO_SEEN_KEY = "template_intro_seen_v1";
 
 export default function WelcomeIntroModal({
   isOpen = true,
@@ -14,7 +14,7 @@ export default function WelcomeIntroModal({
 }) {
   const videoRef = useRef(null);
   const [isMuted, setIsMuted] = useState(true);
-  const [videoError, setVideoError] = useState(false);
+  const [videoError, setVideoError] = useState(!INTRO_VIDEO_SRC);
   const [isDismissed, setIsDismissed] = useState(() => {
     try {
       return sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
@@ -25,7 +25,7 @@ export default function WelcomeIntroModal({
 
   useEffect(() => {
     if (isOpen && !isDismissed) {
-      setVideoError(false);
+      setVideoError(!INTRO_VIDEO_SRC);
     }
   }, [isOpen, isDismissed]);
 
@@ -87,33 +87,33 @@ export default function WelcomeIntroModal({
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-[9999] h-dvh w-screen overflow-hidden bg-[#08080a]"
+      className="fixed inset-0 z-[9999] h-dvh w-screen overflow-hidden bg-slate-50 text-slate-900"
     >
-      {!videoError ? (
+      {!videoError && INTRO_VIDEO_SRC ? (
         <video
           ref={videoRef}
           src={INTRO_VIDEO_SRC}
-          poster={INTRO_POSTER_SRC}
+          poster={INTRO_POSTER_SRC || undefined}
           muted={isMuted}
           playsInline
           autoPlay
           preload="metadata"
           onEnded={() => handleEnterApp(onStartOrder)}
           onError={() => setVideoError(true)}
-          className="h-full w-full object-contain"
+          className="h-full w-full object-contain bg-white"
         />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-[#08080a] px-6 text-center">
-          <p className="text-lg font-bold text-amber-300">
-            أهلاً بك في مطاعم ومطابخ بيت الفخامة
+        <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-slate-50 px-6 text-center">
+          <p className="text-lg font-bold text-slate-900">
+            أهلاً بك
           </p>
-          <p className="text-sm text-neutral-300">
-            نوصلك وين ما كنت بأشهى الأطباق والولائم.
+          <p className="text-sm text-slate-600">
+            ابدأ تصفح التطبيق الآن.
           </p>
           <button
             type="button"
             onClick={() => handleEnterApp(onStartMenu)}
-            className="mt-2 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 px-6 py-3 text-sm font-extrabold text-neutral-950"
+            className="mt-2 rounded-2xl bg-slate-900 px-6 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-slate-800"
           >
             الدخول إلى التطبيق
           </button>
@@ -121,21 +121,21 @@ export default function WelcomeIntroModal({
       )}
 
       {/* طبقة تدرج علوي خفيفة لوضوح العنوان وزر الصوت */}
-      <div className="pointer-events-none fixed top-0 right-0 left-0 z-10 h-20 bg-gradient-to-b from-black/70 to-transparent" />
+      <div className="pointer-events-none fixed top-0 right-0 left-0 z-10 h-20 bg-gradient-to-b from-white/90 to-transparent" />
 
       <div className="fixed top-0 right-0 left-0 z-20 flex items-center justify-between px-4 py-4">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-          <span className="text-sm font-bold tracking-wide text-amber-300">
-            مطاعم ومطابخ بيت الفخامة
+          <span className="h-2.5 w-2.5 rounded-full bg-slate-900" />
+          <span className="text-sm font-bold tracking-wide text-slate-900">
+            مرحباً بك
           </span>
         </div>
 
-        {!videoError && (
+        {!videoError && INTRO_VIDEO_SRC && (
           <button
             type="button"
             onClick={handleToggleMute}
-            className="rounded-full border border-amber-400/45 bg-black/60 px-3.5 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/20"
+            className="rounded-full border border-slate-300 bg-white/90 px-3.5 py-1.5 text-xs font-medium text-slate-800 shadow-sm transition hover:bg-slate-100"
           >
             {isMuted ? "تشغيل الصوت 🔇" : "كتم الصوت 🔊"}
           </button>
@@ -143,14 +143,14 @@ export default function WelcomeIntroModal({
       </div>
 
       {/* طبقة تدرج سفلي وزر دخول فوري للتطبيق */}
-      {!videoError && (
+      {!videoError && INTRO_VIDEO_SRC && (
         <>
-          <div className="pointer-events-none fixed right-0 bottom-0 left-0 z-10 h-28 bg-gradient-to-t from-black/85 to-transparent" />
+          <div className="pointer-events-none fixed right-0 bottom-0 left-0 z-10 h-28 bg-gradient-to-t from-white/95 to-transparent" />
           <div className="fixed right-0 bottom-0 left-0 z-20 px-4 pb-6 space-y-2">
             <button
               type="button"
               onClick={() => handleEnterApp(onStartMenu)}
-              className="mx-auto block w-full max-w-md rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 py-3.5 text-sm font-extrabold text-neutral-950 transition hover:brightness-105 active:scale-[0.99]"
+              className="mx-auto block w-full max-w-md rounded-2xl bg-slate-900 py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.99]"
             >
               الدخول إلى التطبيق
             </button>
@@ -158,14 +158,14 @@ export default function WelcomeIntroModal({
               <button
                 type="button"
                 onClick={() => handleEnterApp(onSelectCatering)}
-                className="flex-1 rounded-xl border border-amber-400/30 bg-black/55 py-2 text-xs font-bold text-amber-200"
+                className="flex-1 rounded-xl border border-slate-300 bg-white/90 py-2 text-xs font-bold text-slate-800"
               >
-                البوفيهات
+                الباقات
               </button>
               <button
                 type="button"
                 onClick={onContactMarketing}
-                className="flex-1 rounded-xl border border-white/15 bg-black/55 py-2 text-xs font-bold text-white/80"
+                className="flex-1 rounded-xl border border-slate-300 bg-white/90 py-2 text-xs font-bold text-slate-700"
               >
                 تواصل معنا
               </button>
