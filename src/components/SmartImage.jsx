@@ -49,19 +49,22 @@ export default function SmartImage({
   const candidates = buildCandidates(src);
   const candidatesKey = candidates.join("|");
   const [index, setIndex] = useState(0);
+  const [fallbackBroken, setFallbackBroken] = useState(false);
   const notifiedRef = useRef(false);
 
   useEffect(() => {
     setIndex(0);
+    setFallbackBroken(false);
     notifiedRef.current = false;
-  }, [candidatesKey]);
+  }, [candidatesKey, fallbackSrc]);
 
   useEffect(() => {
-    if (candidates.length === 0 && !fallbackSrc && !notifiedRef.current) {
+    const hasFallback = Boolean(fallbackSrc) && !fallbackBroken;
+    if (candidates.length === 0 && !hasFallback && !notifiedRef.current) {
       notifiedRef.current = true;
       onAllFailed?.();
     }
-  }, [candidates.length, fallbackSrc, onAllFailed]);
+  }, [candidates.length, fallbackSrc, fallbackBroken, onAllFailed]);
 
   const handleError = (e) => {
     externalOnError?.(e);
@@ -69,7 +72,8 @@ export default function SmartImage({
       if (prev + 1 < candidates.length) {
         return prev + 1;
       }
-      if (!fallbackSrc && !notifiedRef.current) {
+      const hasFallback = Boolean(fallbackSrc) && !fallbackBroken;
+      if (!hasFallback && !notifiedRef.current) {
         notifiedRef.current = true;
         onAllFailed?.();
       }
@@ -90,7 +94,7 @@ export default function SmartImage({
     );
   }
 
-  if (fallbackSrc) {
+  if (fallbackSrc && !fallbackBroken) {
     return (
       <img
         src={fallbackSrc}
@@ -99,6 +103,7 @@ export default function SmartImage({
         className={className}
         onError={(e) => {
           externalOnError?.(e);
+          setFallbackBroken(true);
           if (!notifiedRef.current) {
             notifiedRef.current = true;
             onAllFailed?.();
