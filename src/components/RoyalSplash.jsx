@@ -2,15 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { BRAND, customLogo } from '../constants'
 import { useSettings } from '../hooks/useSite'
 
-const STORAGE_KEY = 'fakhama_royal_splash_seen_v5'
+const STORAGE_KEY = 'template_splash_seen_v1'
 
-const FALLBACK_CANDIDATES = [
-  '/log.jpg',
-  '/fakhama_emblem.png',
-  '/logo.png',
-  '/logo.jpg',
-  '/hero-facade.png',
-]
+const FALLBACK_CANDIDATES = []
 
 export default function RoyalSplash({ onFinish }) {
   const { settings } = useSettings()
@@ -21,7 +15,6 @@ export default function RoyalSplash({ onFinish }) {
 
   const candidates = useMemo(() => {
     const rawList = [
-      '/log.jpg',
       typeof customLogo === 'function' ? customLogo(settings) : customLogo,
       settings?.logo,
       settings?.logoUrl,
@@ -88,62 +81,64 @@ export default function RoyalSplash({ onFinish }) {
 
   if (!visible) return null
 
+  const displayName = settings?.restaurantName || settings?.brandName || BRAND.name
+
   return (
     <div
       role="dialog"
-      aria-label={settings?.restaurantName || BRAND.name}
-      className={`fixed inset-0 z-[999] flex flex-col items-center justify-center bg-[#060608] px-6 text-center transition-opacity duration-400 ${
+      aria-label={displayName}
+      className={`fixed inset-0 z-[999] flex flex-col items-center justify-center bg-white px-6 text-center transition-opacity duration-400 ${
         closing ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
       <style>{`
-        @keyframes royalHeartbeat {
+        @keyframes splashHeartbeat {
           0%, 100% {
             transform: scale(1);
-            filter: drop-shadow(0 0 18px rgba(212, 164, 23, 0.35));
+            filter: drop-shadow(0 6px 18px rgba(15, 23, 42, 0.10));
           }
           18% {
-            transform: scale(1.08);
-            filter: drop-shadow(0 0 34px rgba(246, 227, 166, 0.72));
+            transform: scale(1.06);
+            filter: drop-shadow(0 10px 24px rgba(15, 23, 42, 0.16));
           }
           32% {
             transform: scale(0.99);
-            filter: drop-shadow(0 0 16px rgba(212, 164, 23, 0.30));
+            filter: drop-shadow(0 4px 14px rgba(15, 23, 42, 0.08));
           }
           48% {
-            transform: scale(1.06);
-            filter: drop-shadow(0 0 28px rgba(212, 164, 23, 0.60));
+            transform: scale(1.04);
+            filter: drop-shadow(0 8px 20px rgba(15, 23, 42, 0.14));
           }
           68% {
             transform: scale(1);
-            filter: drop-shadow(0 0 18px rgba(212, 164, 23, 0.35));
+            filter: drop-shadow(0 6px 18px rgba(15, 23, 42, 0.10));
           }
         }
         .royal-heartbeat {
-          animation: royalHeartbeat 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+          animation: splashHeartbeat 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
           will-change: transform, filter;
         }
       `}</style>
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute h-64 w-64 rounded-full bg-amber-500/12 blur-3xl"
+        className="pointer-events-none absolute h-64 w-64 rounded-full bg-slate-100 blur-3xl"
       />
 
       <button
         type="button"
         onClick={handleSkip}
-        className="absolute top-5 left-5 rounded-full border border-primary/35 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-bold text-amber-200/85 backdrop-blur-sm transition hover:border-primary/70 hover:text-amber-300 active:scale-95"
+        className="absolute top-5 left-5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95"
       >
         تخطي
       </button>
 
       <div className="relative flex flex-col items-center">
-        <div className="royal-heartbeat relative flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center rounded-full border border-primary/50 bg-gradient-to-br from-[#2a2109] via-[#141108] to-[#09090b] p-1.5 overflow-hidden">
+        <div className="royal-heartbeat relative flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center rounded-full border border-slate-200 bg-slate-50 p-1.5 overflow-hidden shadow-xs">
           {currentLogoSrc ? (
             <img
               src={currentLogoSrc}
-              alt={settings?.restaurantName || BRAND.name}
+              alt={displayName}
               loading="eager"
               decoding="sync"
               onLoad={handleImageLoad}
@@ -155,16 +150,16 @@ export default function RoyalSplash({ onFinish }) {
           ) : null}
 
           {!loaded && (
-            <span className="font-display text-3xl font-black text-amber-300">
-              {BRAND.name?.slice(0, 1) || 'ب'}
+            <span className="font-display text-3xl font-black text-slate-900">
+              {displayName?.slice(0, 1) || 'P'}
             </span>
           )}
         </div>
 
         <h1 className="font-display gold-text mt-5 text-2xl sm:text-3xl tracking-wide">
-          {settings?.restaurantName || BRAND.name}
+          {displayName}
         </h1>
       </div>
     </div>
   )
-    }
+}
