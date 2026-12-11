@@ -1,6 +1,6 @@
 // ItemCard.jsx
 import { useEffect, useState } from 'react'
-import { Plus, UtensilsCrossed } from 'lucide-react'
+import { Plus, LayoutGrid } from 'lucide-react'
 import { itemPriceLabel } from '../constants'
 import ItemSheet from './ItemSheet'
 import SmartImage from './SmartImage'
@@ -37,7 +37,6 @@ export default function ItemCard({ item, image }) {
   if (!item) return null
 
   const isUnavailable = item.available === false
-  const isMeatCard = item.category === 'meat'
   const showImage = Boolean(cleanImage) && !exhausted
   const sizeKey = SIZES[item?.imageSize] ? item.imageSize : 'normal'
   const size = SIZES[sizeKey]
@@ -56,19 +55,19 @@ export default function ItemCard({ item, image }) {
         aria-label={
           item.name
             ? `${item.name}${isUnavailable ? ' - غير متاح حالياً' : ''}`
-            : 'عرض تفاصيل الصنف'
+            : 'عرض تفاصيل العنصر'
         }
         style={{ overflowAnchor: 'none' }}
-        className={`group panel !bg-black border overflow-hidden text-right flex touch-pan-y ${size.span} ${
+        className={`group panel !bg-white border overflow-hidden text-right flex touch-pan-y ${size.span} ${
           isWide ? 'flex-row items-stretch' : 'flex-col'
         } ${
           isUnavailable
-            ? 'opacity-80 cursor-not-allowed border-primary/35'
-            : 'border-white/10 hover:border-primary/45'
+            ? 'opacity-75 cursor-not-allowed border-slate-200'
+            : 'border-slate-200 hover:border-slate-400'
         }`}
       >
         <div
-          className={`relative bg-black overflow-hidden shrink-0 ${
+          className={`relative bg-slate-100 overflow-hidden shrink-0 ${
             isWide ? 'w-2/5 min-h-[7rem] h-auto' : `w-full ${size.box}`
           }`}
         >
@@ -81,68 +80,63 @@ export default function ItemCard({ item, image }) {
               onAllFailed={() => setExhausted(true)}
               className={`h-full w-full ${FIT[sizeKey]} object-center opacity-100 ${
                 isUnavailable
-                  ? 'grayscale-[35%] brightness-[0.68]'
-                  : 'brightness-[1.08] saturate-[1.08]'
+                  ? 'grayscale-[40%] brightness-[0.85]'
+                  : 'brightness-[1.02]'
               }`}
             />
           ) : (
-            <div className="absolute inset-0 bg-black grid place-items-center text-primary/30">
-              <UtensilsCrossed size={30} />
+            <div className="absolute inset-0 bg-slate-100 grid place-items-center text-slate-400">
+              <LayoutGrid size={28} />
             </div>
           )}
 
           {isUnavailable && (
-            <div className="absolute inset-0 bg-black/55 flex items-center justify-center p-2">
-              <span className="rounded-xl border border-primary/80 bg-[#141109]/95 px-3 py-1 text-[11px] font-extrabold text-primary shadow-[0_6px_18px_rgba(0,0,0,0.9)]">
+            <div className="absolute inset-0 bg-white/70 backdrop-blur-[1px] flex items-center justify-center p-2">
+              <span className="rounded-xl border border-slate-300 bg-white px-3 py-1 text-[11px] font-extrabold text-slate-800 shadow-xs">
                 غير متاح حالياً
               </span>
             </div>
           )}
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-black/65 to-transparent" />
-          <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/10 rounded-t-[inherit]" />
+          <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/5 rounded-t-[inherit]" />
 
           {!isUnavailable && item.priceOnRequest && (
-            <span className="absolute top-1.5 right-1.5 rounded-full bg-black/90 border border-primary/50 px-1.5 py-[2px] text-[9px] font-bold text-primary">
+            <span className="absolute top-1.5 right-1.5 rounded-full bg-white/95 border border-slate-200 px-1.5 py-[2px] text-[9px] font-bold text-slate-800 shadow-xs">
               سعر عند التأكيد
             </span>
           )}
         </div>
 
-        <div className={`p-2.5 bg-black flex-1 flex flex-col ${isWide ? 'justify-center' : ''}`}>
+        <div className={`p-2.5 bg-white flex-1 flex flex-col ${isWide ? 'justify-center' : ''}`}>
           <div className="flex flex-wrap items-center gap-1.5">
             <span
               className={`font-bold leading-snug ${
                 isWide ? 'text-[14.5px]' : 'text-[13.5px]'
-              } ${isUnavailable ? 'text-white/70' : 'text-white'}`}
+              } ${isUnavailable ? 'text-slate-500' : 'text-slate-900'}`}
             >
               {item.name}
             </span>
             {showBestSeller && (
-              <span className="inline-flex items-center gap-0.5 rounded-full border border-primary/40 bg-primary/15 px-1.5 py-[1px] text-[9.5px] font-extrabold text-primary leading-tight">
+              <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-300 bg-amber-50 px-1.5 py-[1px] text-[9.5px] font-extrabold text-amber-800 leading-tight">
                 <span>الأفضل مبيعاً</span>
                 <span>🔥</span>
               </span>
             )}
           </div>
           {item.desc && (
-            <div className={`text-[10.5px] text-white/45 mt-0.5 ${isWide ? 'line-clamp-2' : 'line-clamp-1'}`}>
+            <div className={`text-[10.5px] text-slate-500 mt-0.5 ${isWide ? 'line-clamp-2' : 'line-clamp-1'}`}>
               {item.desc}
             </div>
           )}
           <div className={`flex items-end justify-between gap-1.5 ${isWide ? 'mt-2' : 'mt-auto pt-2'}`}>
-            <span className="text-[11px] font-extrabold text-primary leading-tight">
-              {isUnavailable
-                ? 'غير متاح حالياً'
-                : isMeatCard
-                  ? 'اختر الحجم والنوع'
-                  : itemPriceLabel(item)}
+            <span className="text-[11px] font-extrabold text-slate-900 leading-tight">
+              {isUnavailable ? 'غير متاح حالياً' : itemPriceLabel(item)}
             </span>
             <span
               className={`shrink-0 h-7 w-7 grid place-items-center rounded-lg border ${
                 isUnavailable
-                  ? 'bg-white/[0.04] border-white/15 text-white/30'
-                  : 'bg-primary/15 border-primary/40 text-primary'
+                  ? 'bg-slate-100 border-slate-200 text-slate-300'
+                  : 'bg-slate-900 border-slate-900 text-white'
               }`}
             >
               <Plus size={14} strokeWidth={2.6} />
