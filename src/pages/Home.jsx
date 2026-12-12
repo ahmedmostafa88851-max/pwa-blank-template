@@ -22,41 +22,8 @@ const ICONS = {
 
 const HERO_FACADE_IMAGE = ''
 
-const KHAYALA_BANNERS = [
-  {
-    id: 'khayala-buffet',
-    title: 'البوفيهات المفتوحة — الخيالة',
-    subtitle: 'بوفيه مفتوح متكامل للولائم والمناسبات في تبوك — أصل الضيافة وعنوان الكرم',
-    cta: 'اطلب استفسارًا أو احجز الآن',
-    type: 'buffet',
-    image: '/app-images/ff81edd2-69c5-497a-b004-fe58cfd2f931/c0da7f47-c2d6-41e6-92a2-c89e23c5f606.jpg',
-    overlay: 40,
-    active: true,
-    sort: 1,
-  },
-  {
-    id: 'khayala-feasts',
-    title: 'ذبائح وولائم الخيالة',
-    subtitle: 'ولائم وذبائح مختارة بعناية للمناسبات والعزائم مع رز مندي وكبسة وإيدامات طازجة',
-    cta: 'احجز وليمتك الآن',
-    type: 'royal',
-    image: '/app-images/ff81edd2-69c5-497a-b004-fe58cfd2f931/85195da0-109e-4264-81b4-a01ec4b153d1.jpg',
-    overlay: 42,
-    active: true,
-    sort: 2,
-  },
-  {
-    id: 'khayala-grills',
-    title: 'مشويات ومندي الخيالة',
-    subtitle: 'أطباق طازجة ومشويات شهية يومياً من 11:00 ص إلى 02:00 ص في تبوك',
-    cta: 'تصفح المنيو واطلب',
-    type: 'menu',
-    image: '/app-images/ff81edd2-69c5-497a-b004-fe58cfd2f931/cf30dab1-c4ed-4d2b-81b2-a267abfab251.jpg',
-    overlay: 38,
-    active: true,
-    sort: 3,
-  },
-]
+// بنرات الخيالة — مفرغة مؤقتاً لحين رفع بنرات جديدة من صفحة المطعم على الإنترنت
+const KHAYALA_BANNERS = []
 
 function normalizeAssetPath(val) {
   if (!val || typeof val !== 'string') return ''
@@ -314,9 +281,11 @@ export default function Home() {
       </section>
 
       {/* سلايدر العروض */}
-      <div className="mt-2.5 md:mt-4">
-        <PromoSlider banners={KHAYALA_BANNERS} />
-      </div>
+      {KHAYALA_BANNERS.length > 0 && (
+        <div className="mt-2.5 md:mt-4">
+          <PromoSlider banners={KHAYALA_BANNERS} />
+        </div>
+      )}
 
       {/* شريط الأقسام */}
       <div
@@ -595,4 +564,4 @@ export default function Home() {
       </footer>
     </div>
   )
-      }
+              }
