@@ -10,7 +10,6 @@ import { BRAND, CATEGORIES, CATEGORY_IMAGES, IMAGE_CREDITS, customLogo } from '.
 import { useSettings, useMenu } from '../hooks/useSite'
 import { auth } from '../lib/auth'
 import PromoSlider from '../components/PromoSlider'
-import VideoShowcase from '../components/VideoShowcase'
 import ItemCard from '../components/ItemCard'
 import LogoMark from '../components/LogoMark'
 import SmartImage from '../components/SmartImage'
@@ -431,9 +430,6 @@ export default function Home() {
         )
       })}
 
-      {/* مقاطع الفيديو */}
-      <VideoShowcase />
-
       {/* الزر السريع للعودة للأعلى */}
       {showTop && typeof document !== 'undefined' && createPortal(
         <button
@@ -564,4 +560,4 @@ export default function Home() {
       </footer>
     </div>
   )
-              }
+}
