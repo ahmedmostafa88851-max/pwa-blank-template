@@ -5,6 +5,7 @@ import { BRAND, CATEGORIES, PHONE_NUMBERS, WHATSAPP_NUMBERS } from '../constants
 export const DEFAULT_SETTINGS = {
   id: 'site',
   restaurantName: BRAND.name,
+  brandName: BRAND.name,
   tagline: BRAND.tagline,
   isOpen: true,
   deliveryFee: 0,
@@ -14,9 +15,9 @@ export const DEFAULT_SETTINGS = {
   deliveryNote: 'تُحسب رسوم التوصيل تلقائيًا عند اختيار التوصيل.',
   whatsapp: WHATSAPP_NUMBERS,
   phones: PHONE_NUMBERS,
-  address: '',
+  address: BRAND.address || '',
   closedMessage: 'المتجر مغلق حاليًا، يمكنك تصفح المحتوى.',
-  logo: '',
+  logo: BRAND.logo || '/khayala-logo.png',
   coverImage: '',
   coverOpacity: 32,
   coverPosition: 'center',
@@ -212,22 +213,38 @@ export function useSettings() {
   const found = liveFound || fallbackFound
 
   const settings = useMemo(() => {
-    if (!found) return DEFAULT_SETTINGS
-    return {
+    const base = {
       ...DEFAULT_SETTINGS,
+      restaurantName: BRAND.name,
+      brandName: BRAND.name,
+      tagline: BRAND.tagline,
+      logo: BRAND.logo || '/khayala-logo.png',
+      address: BRAND.address || DEFAULT_SETTINGS.address,
+      whatsapp: WHATSAPP_NUMBERS.length ? WHATSAPP_NUMBERS : DEFAULT_SETTINGS.whatsapp,
+      phones: PHONE_NUMBERS.length ? PHONE_NUMBERS : DEFAULT_SETTINGS.phones,
+    }
+
+    if (!found) return base
+
+    return {
+      ...base,
       ...found,
-      whatsapp:
-        Array.isArray(found.whatsapp) && found.whatsapp.length
-          ? found.whatsapp
-          : DEFAULT_SETTINGS.whatsapp,
-      phones:
-        Array.isArray(found.phones) && found.phones.length
-          ? found.phones
-          : DEFAULT_SETTINGS.phones,
+      // تثبيت هوية مطاعم ومطابخ الخيالة ومنع استبدالها ببيانات قديمة من المصدر الخارجي
+      restaurantName: BRAND.name,
+      brandName: BRAND.name,
+      tagline: BRAND.tagline,
+      logo: BRAND.logo || '/khayala-logo.png',
+      address: BRAND.address || base.address,
+      whatsapp: WHATSAPP_NUMBERS.length
+        ? WHATSAPP_NUMBERS
+        : (Array.isArray(found.whatsapp) && found.whatsapp.length ? found.whatsapp : base.whatsapp),
+      phones: PHONE_NUMBERS.length
+        ? PHONE_NUMBERS
+        : (Array.isArray(found.phones) && found.phones.length ? found.phones : base.phones),
       categoryImages:
         found.categoryImages && typeof found.categoryImages === 'object'
-          ? { ...DEFAULT_SETTINGS.categoryImages, ...found.categoryImages }
-          : DEFAULT_SETTINGS.categoryImages,
+          ? { ...base.categoryImages, ...found.categoryImages }
+          : base.categoryImages,
     }
   }, [found])
 
