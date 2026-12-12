@@ -27,6 +27,12 @@ function normalizeAssetPath(val) {
   return val.trim()
 }
 
+function isLegacyBanner(banner) {
+  if (!banner || typeof banner !== 'object') return false
+  const text = `${banner.title || ''} ${banner.subtitle || ''} ${banner.desc || ''} ${banner.text || ''} ${banner.image || ''}`.toLowerCase()
+  return text.includes('الفخامة') || text.includes('فخامة') || text.includes('fakhama')
+}
+
 export default function Home() {
   const navigate = useNavigate()
   const { settings } = useSettings()
@@ -53,7 +59,12 @@ export default function Home() {
   const cleanQuery = query.trim().toLowerCase()
 
   const heroImageSrc = normalizeAssetPath(settings?.coverImage) || HERO_FACADE_IMAGE
-  const logoUrl = normalizeAssetPath(customLogo(settings) || settings?.logo)
+  const logoUrl = normalizeAssetPath(BRAND.logo || customLogo(settings) || settings?.logo)
+
+  const cleanBanners = useMemo(() => {
+    const list = Array.isArray(banners) ? banners : []
+    return list.filter((b) => b && !isLegacyBanner(b))
+  }, [banners])
 
   const [active, setActive] = useState(CATEGORIES[0]?.key || '')
   const barRef = useRef(null)
@@ -140,16 +151,18 @@ export default function Home() {
 
   const catImage = useCallback((key, idx = 0) => {
     const custom = settings?.categoryImages?.[key]
-    if (custom) return custom
+    if (custom && !isLegacyBanner({ image: custom })) return custom
     const list = CATEGORY_IMAGES[key] || []
     if (list.length) return list[idx % list.length]
     return CATEGORIES.find((c) => c.key === key)?.image || ''
   }, [settings?.categoryImages])
 
-  const displayName = settings?.restaurantName || settings?.brandName || BRAND.name
-  const displayTagline = settings?.tagline || BRAND.tagline
-  const phones = Array.isArray(settings?.phones) ? settings.phones.filter(Boolean) : []
-  const whatsappList = Array.isArray(settings?.whatsapp) ? settings.whatsapp.filter(Boolean) : []
+  const displayName = BRAND.name
+  const displayTagline = BRAND.tagline
+  const displayAddress = BRAND.address || settings?.address || ''
+  const displayHours = BRAND.workingHours || settings?.workHours || ''
+  const phones = Array.isArray(settings?.phones) && settings.phones.length ? settings.phones.filter(Boolean) : []
+  const whatsappList = Array.isArray(settings?.whatsapp) && settings.whatsapp.length ? settings.whatsapp.filter(Boolean) : []
   const firstCatKey = CATEGORIES[0]?.key
 
   return (
@@ -270,9 +283,11 @@ export default function Home() {
       </section>
 
       {/* سلايدر العروض */}
-      <div className="mt-2.5 md:mt-4">
-        <PromoSlider banners={banners} />
-      </div>
+      {cleanBanners.length > 0 && (
+        <div className="mt-2.5 md:mt-4">
+          <PromoSlider banners={cleanBanners} />
+        </div>
+      )}
 
       {/* شريط الأقسام */}
       <div
@@ -448,16 +463,16 @@ export default function Home() {
               <div className="font-display gold-text text-xl md:text-2xl mb-2">{displayName}</div>
               <p className="text-[11.5px] text-slate-500 mb-3">{displayTagline}</p>
               <div className="space-y-2 text-[12px] text-slate-700">
-                {settings?.address && (
+                {displayAddress && (
                   <div className="flex items-start gap-2">
                     <MapPin size={14} className="text-slate-500 shrink-0 mt-0.5" />
-                    <span>{settings.address}</span>
+                    <span>{displayAddress}</span>
                   </div>
                 )}
-                {settings?.workHours && (
+                {displayHours && (
                   <div className="flex items-start gap-2">
                     <Briefcase size={14} className="text-slate-500 shrink-0 mt-0.5" />
-                    <span>{settings.workHours}</span>
+                    <span>{displayHours}</span>
                   </div>
                 )}
               </div>
@@ -551,4 +566,4 @@ export default function Home() {
       </footer>
     </div>
   )
-}
+    }
