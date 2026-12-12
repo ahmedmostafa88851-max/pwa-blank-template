@@ -1,13 +1,13 @@
 {
-  "name": "قالب تطبيق PWA",
-  "short_name": "قالب PWA",
-  "description": "قالب ويب تقدمي (PWA) عام وقابل لإعادة الاستخدام",
+  "name": "مطاعم ومطابخ الخيالة",
+  "short_name": "الخيالة",
+  "description": "أصل الضيافة وعنوان الكرم في تبوك — طلبات المشويات والولائم والحجز المباشر",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#fffbf7",
+  "theme_color": "#E83E26",
   "dir": "rtl",
   "lang": "ar",
   "icons": [
@@ -22,18 +22,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "/maskable-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ]
 }
