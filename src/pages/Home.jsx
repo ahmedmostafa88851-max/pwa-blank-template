@@ -7,7 +7,7 @@ import {
   ArrowUp, ChevronUp, Phone, MapPin, Briefcase, CreditCard, Search, X,
 } from 'lucide-react'
 import { BRAND, CATEGORIES, CATEGORY_IMAGES, IMAGE_CREDITS, customLogo } from '../constants'
-import { useSettings, useMenu, useBanners } from '../hooks/useSite'
+import { useSettings, useMenu } from '../hooks/useSite'
 import { auth } from '../lib/auth'
 import PromoSlider from '../components/PromoSlider'
 import VideoShowcase from '../components/VideoShowcase'
@@ -22,22 +22,57 @@ const ICONS = {
 
 const HERO_FACADE_IMAGE = ''
 
+const KHAYALA_BANNERS = [
+  {
+    id: 'khayala-buffet',
+    title: 'البوفيهات المفتوحة — الخيالة',
+    subtitle: 'بوفيه مفتوح متكامل للولائم والمناسبات في تبوك — أصل الضيافة وعنوان الكرم',
+    cta: 'اطلب استفسارًا أو احجز الآن',
+    type: 'buffet',
+    image: '/app-images/ff81edd2-69c5-497a-b004-fe58cfd2f931/c0da7f47-c2d6-41e6-92a2-c89e23c5f606.jpg',
+    overlay: 40,
+    active: true,
+    sort: 1,
+  },
+  {
+    id: 'khayala-feasts',
+    title: 'ذبائح وولائم الخيالة',
+    subtitle: 'ولائم وذبائح مختارة بعناية للمناسبات والعزائم مع رز مندي وكبسة وإيدامات طازجة',
+    cta: 'احجز وليمتك الآن',
+    type: 'royal',
+    image: '/app-images/ff81edd2-69c5-497a-b004-fe58cfd2f931/85195da0-109e-4264-81b4-a01ec4b153d1.jpg',
+    overlay: 42,
+    active: true,
+    sort: 2,
+  },
+  {
+    id: 'khayala-grills',
+    title: 'مشويات ومندي الخيالة',
+    subtitle: 'أطباق طازجة ومشويات شهية يومياً من 11:00 ص إلى 02:00 ص في تبوك',
+    cta: 'تصفح المنيو واطلب',
+    type: 'menu',
+    image: '/app-images/ff81edd2-69c5-497a-b004-fe58cfd2f931/cf30dab1-c4ed-4d2b-81b2-a267abfab251.jpg',
+    overlay: 38,
+    active: true,
+    sort: 3,
+  },
+]
+
 function normalizeAssetPath(val) {
   if (!val || typeof val !== 'string') return ''
   return val.trim()
 }
 
-function isLegacyBanner(banner) {
-  if (!banner || typeof banner !== 'object') return false
-  const text = `${banner.title || ''} ${banner.subtitle || ''} ${banner.desc || ''} ${banner.text || ''} ${banner.image || ''}`.toLowerCase()
-  return text.includes('الفخامة') || text.includes('فخامة') || text.includes('fakhama')
+function isLegacyAsset(val) {
+  if (!val || typeof val !== 'string') return false
+  const lower = val.toLowerCase()
+  return lower.includes('الفخامة') || lower.includes('فخامة') || lower.includes('fakhama')
 }
 
 export default function Home() {
   const navigate = useNavigate()
   const { settings } = useSettings()
   const { menu, loading } = useMenu()
-  const { banners } = useBanners()
   const open = settings?.isOpen !== false
 
   const [isOwner, setIsOwner] = useState(() => {
@@ -58,13 +93,9 @@ export default function Home() {
   const [query, setQuery] = useState('')
   const cleanQuery = query.trim().toLowerCase()
 
-  const heroImageSrc = normalizeAssetPath(settings?.coverImage) || HERO_FACADE_IMAGE
+  const rawCover = normalizeAssetPath(settings?.coverImage)
+  const heroImageSrc = (!isLegacyAsset(rawCover) ? rawCover : '') || HERO_FACADE_IMAGE
   const logoUrl = normalizeAssetPath(BRAND.logo || customLogo(settings) || settings?.logo)
-
-  const cleanBanners = useMemo(() => {
-    const list = Array.isArray(banners) ? banners : []
-    return list.filter((b) => b && !isLegacyBanner(b))
-  }, [banners])
 
   const [active, setActive] = useState(CATEGORIES[0]?.key || '')
   const barRef = useRef(null)
@@ -151,7 +182,7 @@ export default function Home() {
 
   const catImage = useCallback((key, idx = 0) => {
     const custom = settings?.categoryImages?.[key]
-    if (custom && !isLegacyBanner({ image: custom })) return custom
+    if (custom && !isLegacyAsset(custom)) return custom
     const list = CATEGORY_IMAGES[key] || []
     if (list.length) return list[idx % list.length]
     return CATEGORIES.find((c) => c.key === key)?.image || ''
@@ -283,11 +314,9 @@ export default function Home() {
       </section>
 
       {/* سلايدر العروض */}
-      {cleanBanners.length > 0 && (
-        <div className="mt-2.5 md:mt-4">
-          <PromoSlider banners={cleanBanners} />
-        </div>
-      )}
+      <div className="mt-2.5 md:mt-4">
+        <PromoSlider banners={KHAYALA_BANNERS} />
+      </div>
 
       {/* شريط الأقسام */}
       <div
@@ -560,10 +589,10 @@ export default function Home() {
 
           <div className="mt-6 pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
             <span>© {new Date().getFullYear()} {displayName}. جميع الحقوق محفوظة.</span>
-            <span>قالب تطبيق ويب تقدمي (PWA)</span>
+            <span>تطبيق «{displayName}» — تبوك</span>
           </div>
         </div>
       </footer>
     </div>
   )
-    }
+      }
