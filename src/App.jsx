@@ -5,7 +5,7 @@ import { Home, ShoppingBag, User, ShieldCheck, Sparkles, Phone, Video } from 'lu
 import { CartProvider, useCart } from './hooks/useCart'
 import { useSettings } from './hooks/useSite'
 import { auth } from './lib/auth'
-import { money, BRAND } from './constants'
+import { money, BRAND, PHONE_NUMBERS } from './constants'
 import Header from './components/Header'
 import BottomNav from './components/BottomNav'
 import WelcomeIntroModal from './components/WelcomeIntroModal'
@@ -91,7 +91,8 @@ function SideNav({ isOwner }) {
     ...(isOwner ? [{ to: '/admin', label: 'لوحة التحكم', icon: ShieldCheck }] : []),
   ]
 
-  const addressText = settings?.address || BRAND?.address || ''
+  const addressText = BRAND.address || settings?.address || ''
+  const phonesList = PHONE_NUMBERS?.length ? PHONE_NUMBERS : (settings?.phones || [])
 
   const goVideos = () => {
     if (pathname === '/') {
@@ -108,10 +109,10 @@ function SideNav({ isOwner }) {
     <aside className="hidden md:flex w-60 shrink-0 flex-col gap-1 border-l border-slate-200 bg-white px-3 py-5 overflow-y-auto">
       <div className="px-2 mb-2">
         <div className="font-display gold-text text-lg leading-tight">
-          {settings?.restaurantName || settings?.brandName || BRAND.name}
+          {BRAND.name}
         </div>
         <div className="text-[10.5px] text-slate-500">
-          {settings?.tagline || BRAND.tagline}
+          {BRAND.tagline}
         </div>
       </div>
 
@@ -156,7 +157,7 @@ function SideNav({ isOwner }) {
       <div className="mt-auto pt-4 border-t border-slate-200">
         <div className="text-[10.5px] font-bold text-slate-500 mb-1.5">أرقام التواصل</div>
         <div className="space-y-1">
-          {(settings?.phones || []).map((p) => (
+          {phonesList.map((p) => (
             <a
               key={p}
               href={`tel:${p}`}
@@ -221,14 +222,13 @@ function SecretAdminTrigger() {
 function Shell() {
   const scrollRef = useRef(null)
   const navigate = useNavigate()
-  const { settings } = useSettings()
   const isOwner = useIsAppOwner()
 
   useEffect(() => {
     document.documentElement.lang = 'ar'
     document.documentElement.dir = 'rtl'
-    document.title = settings?.restaurantName || settings?.brandName || BRAND.name || 'قالب تطبيق PWA'
-  }, [settings?.restaurantName, settings?.brandName])
+    document.title = BRAND.name
+  }, [])
 
   const handleStartMenu = () => {
     navigate('/')
