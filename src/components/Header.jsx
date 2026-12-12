@@ -14,7 +14,7 @@ export default function Header() {
   const { count, subtotal } = useCart()
   const { settings } = useSettings()
   const open = settings?.isOpen !== false
-  const rawLogo = customLogo(settings)
+  const rawLogo = BRAND.logo || customLogo(settings)
   const logoUrl = typeof rawLogo === 'string' ? rawLogo.trim() : ''
 
   useEffect(() => {
@@ -34,7 +34,7 @@ export default function Header() {
                 {showCustomLogo ? (
                   <SmartImage
                     src={logoUrl}
-                    alt={settings?.restaurantName || settings?.brandName || BRAND.name || 'شعار التطبيق'}
+                    alt={BRAND.name || 'شعار التطبيق'}
                     onAllFailed={() => setLogoExhausted(true)}
                     className="relative h-11 w-11 md:h-12 md:w-12 rounded-full object-cover ring-1 ring-slate-200"
                   />
@@ -44,7 +44,7 @@ export default function Header() {
               </div>
               <div className="min-w-0">
                 <div className="font-display gold-text text-[17px] md:text-2xl leading-tight truncate">
-                  {settings?.restaurantName || settings?.brandName || BRAND.name}
+                  {BRAND.name}
                 </div>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-[1px] text-[10px] font-bold ${
