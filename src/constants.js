@@ -1,93 +1,106 @@
-// ثوابت القالب العامة: الأقسام، حالات الطلب، أدوات التنسيق
+// ثوابت مطاعم ومطابخ الخيالة: الأقسام، حالات الطلب، أدوات التنسيق
 
 export const BRAND = {
-  name: 'اسم المشروع',
-  shortName: 'المشروع',
-  tagline: 'وصف مختصر للنشاط أو الخدمات',
-  // بدون صورة شعار مرفوعة: يظهر الشعار الافتراضي البسيط
-  logo: '',
+  name: 'مطاعم ومطابخ الخيالة',
+  shortName: 'الخيالة',
+  tagline: 'أصل الضيافة وعنوان الكرم في تبوك',
+  // ضع مسار الشعار المفرغ داخل مجلد public مثلاً: '/khayala-logo.png'
+  logo: '/khayala-logo.png',
+  address: 'طريق الملك عبدالعزيز، الروضة، تبوك 47711، المملكة العربية السعودية',
+  city: 'تبوك',
+  district: 'الروضة',
+  street: 'طريق الملك عبدالعزيز',
+  email: 'info@alkhayala-ksa.com',
+  website: 'alkhayala-ksa.com',
+  workingHours: '11:00 ص – 02:00 ص',
+  workingDays: 'مفتوح جميع أيام الأسبوع',
 }
 
 // شعار قديم اختياري للتجاهل عند وجود شعار مخصص أحدث
 export const LEGACY_LOGO = ''
 
-// صورة الشعار المرفوعة فعليًا (فارغة = استخدم الشعار الافتراضي)
+// صورة الشعار المرفوعة فعليًا (تستخدم شعار الإعدادات أو شعار الخيالة المعتمد)
 export function customLogo(settings) {
-  const url = String(settings?.logo || '').trim()
+  const url = String(settings?.logo || BRAND.logo || '').trim()
   if (!url || url === LEGACY_LOGO) return ''
   return url
 }
 
-export const WHATSAPP_NUMBERS = []
-export const PHONE_NUMBERS = []
+export const WHATSAPP_NUMBERS = ['966581776979']
+export const PHONE_NUMBERS = ['+966581776979', '554057141']
 
 export const CATEGORIES = [
   {
-    key: 'cat_1',
-    name: 'القسم الأول',
-    hint: 'وصف مختصر للقسم الأول',
+    key: 'feasts',
+    name: 'الذبائح والولائم',
+    hint: 'مفاطيح، مندي، ومظبي للمناسبات والعزائم',
+    icon: 'sparkles',
+    note: 'يُفضّل الحجز المسبق للولائم والذبائح الكاملة',
+    image: '',
+  },
+  {
+    key: 'grills',
+    name: 'المشويات والأطباق الرئيسية',
+    hint: 'مشويات على الفحم وأطباق يومية شهية',
     icon: 'grid',
     image: '',
   },
   {
-    key: 'cat_2',
-    name: 'القسم الثاني',
-    hint: 'وصف مختصر للقسم الثاني',
+    key: 'sides',
+    name: 'المقبلات والمشروبات',
+    hint: 'مقبلات طازجة، سلطات، ومشروبات باردة',
     icon: 'layers',
-    image: '',
-  },
-  {
-    key: 'cat_3',
-    name: 'القسم الثالث',
-    hint: 'وصف مختصر للقسم الثالث',
-    icon: 'sparkles',
-    note: '',
     image: '',
   },
 ]
 
 export const CATEGORY_IMAGES = {
-  cat_1: [],
-  cat_2: [],
-  cat_3: [],
+  feasts: [],
+  grills: [],
+  sides: [],
 }
 
 export const IMAGE_CREDITS = []
 
 export const CHICKEN_BASE_SIZES = [
-  { id: 'size_1', label: 'الحجم الأساسي', note: '', price: 0, group: 'size' },
-  { id: 'size_2', label: 'الحجم الكبير', note: '', price: 0, group: 'size' },
+  { id: 'half_serving', label: 'نصف حبة / نفر', note: '', price: 0, group: 'size' },
+  { id: 'full_serving', label: 'حبة كاملة / صحن كبير', note: '', price: 0, group: 'size' },
+  { id: 'half_carcass', label: 'نصف ذبيحة', note: '', price: 0, group: 'size' },
+  { id: 'full_carcass', label: 'ذبيحة كاملة', note: '', price: 0, group: 'size' },
 ]
 
 export const RICE_CHOICES = [
-  { id: 'choice_1', label: 'خيار إضافي 1', note: '', price: 0, group: 'choice' },
-  { id: 'choice_2', label: 'خيار إضافي 2', note: '', price: 0, group: 'choice' },
+  { id: 'rice_kabsa', label: 'رز كبسة', note: '', price: 0, group: 'choice' },
+  { id: 'rice_mandi', label: 'رز مندي', note: '', price: 0, group: 'choice' },
+  { id: 'rice_bukhari', label: 'رز بخاري', note: '', price: 0, group: 'choice' },
 ]
 
 export const NO_RICE_CHOICE = {
-  id: 'choice_none', label: 'بدون إضافة', note: '', price: 0, group: 'choice',
+  id: 'choice_none', label: 'بدون رز', note: '', price: 0, group: 'choice',
 }
 
 export const SIDE_EXTRAS = [
-  { id: 'extra_1', label: 'إضافة جانبية 1', price: 0 },
-  { id: 'extra_2', label: 'إضافة جانبية 2', price: 0 },
+  { id: 'extra_tahini', label: 'طحينة', price: 0 },
+  { id: 'extra_garlic', label: 'ثومية', price: 0 },
+  { id: 'extra_salad', label: 'سلطة خضراء / حارة', price: 0 },
+  { id: 'extra_dakkous', label: 'دقوس', price: 0 },
 ]
 
 export const SIDE_EXTRAS_BY_CATEGORY = {
-  cat_1: ['extra_1', 'extra_2'],
-  cat_2: ['extra_1'],
-  cat_3: [],
+  feasts: ['extra_salad', 'extra_dakkous'],
+  grills: ['extra_tahini', 'extra_garlic', 'extra_salad'],
+  sides: [],
 }
 
 export const SIDE_EXTRAS_CATEGORIES = Object.keys(SIDE_EXTRAS_BY_CATEGORY)
 
-export const NO_ADDONS_CATEGORIES = []
+export const NO_ADDONS_CATEGORIES = ['sides']
 
-export const SAVORY_EXTRA_WORDS = []
+export const SAVORY_EXTRA_WORDS = ['طحينة', 'ثومية', 'دقوس']
 
 export const NO_SAVORY_ADDONS_CATEGORIES = []
 
-export const FREE_RICE_CATEGORIES = []
+export const FREE_RICE_CATEGORIES = ['feasts']
 
 export function sideExtrasFor(category) {
   const ids = SIDE_EXTRAS_BY_CATEGORY[category]
@@ -142,7 +155,12 @@ export function optionPrice(opt) {
   return Number(opt?.price) || 0
 }
 
-const SHORT_SIZE_LABEL = {}
+const SHORT_SIZE_LABEL = {
+  'نصف حبة / نفر': 'نفر',
+  'حبة كاملة / صحن كبير': 'كبير',
+  'نصف ذبيحة': 'نصف ذبيحة',
+  'ذبيحة كاملة': 'ذبيحة كاملة',
+}
 
 export function itemPriceLabel(item) {
   if (item?.priceOnRequest) return 'السعر عند التأكيد'
@@ -224,4 +242,4 @@ export function buildOrderMessage(order, settings) {
   if (order.location?.link) lines.push(`موقع العميل: ${order.location.link}`)
   if (order.notes) lines.push(`ملاحظات عامة: ${order.notes}`)
   return lines.join('\n')
-}
+                           }
