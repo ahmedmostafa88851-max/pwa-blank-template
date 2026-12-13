@@ -4,12 +4,12 @@ const DELETED_MENU_KEY = 'khayala_deleted_menu_v1'
 
 export const KHAYALA_BASE_MENU = [
   // أولاً: قسم الدجاج (الأربعة الأكثر مبيعاً في أول المنيو)
-  { id: 'chicken-biryani', category: 'chicken', name: 'دجاج برياني', desc: 'الأكثر مبيعاً — دجاج متبل على الطريقة الهندية مع أرز بسمتي معطر.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 1, image: '' },
-  { id: 'chicken-dawood-basha', category: 'chicken', name: 'داود باشا بالدجاج', desc: 'الأكثر مبيعاً — قطع دجاج طرية مطهوة بصوص غني ومتبل.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 2, image: '' },
-  { id: 'chicken-curry', category: 'chicken', name: 'دجاج كاري', desc: 'الأكثر مبيعاً — دجاج بالكاري الغني بالتوابل الشرقية المتوازنة.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 3, image: '' },
-  { id: 'indian-chicken-kofta', category: 'chicken', name: 'كفتة دجاج هندي', desc: 'الأكثر مبيعاً — كفتة دجاج متبلة بتوابل هندية في صوص ناعم.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 4, image: '' },
-  { id: 'chicken-charcoal', category: 'chicken', name: 'دجاج على الفحم', desc: '', badge: '', bestSeller: false, available: true, price: 0, options: [], sort: 5, image: '' },
-  { id: 'chicken-mathbi', category: 'chicken', name: 'دجاج مظبي', desc: '', badge: '', bestSeller: false, available: true, price: 0, options: [], sort: 6, image: '' },
+  { id: 'chicken-biryani', category: 'chicken', name: 'دجاج برياني', desc: 'الأكثر مبيعاً — دجاج متبل على الطريقة الهندية مع أرز بسمتي معطر.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 1, image: '/khayala/biryani.jpg' },
+  { id: 'chicken-dawood-basha', category: 'chicken', name: 'داود باشا بالدجاج', desc: 'الأكثر مبيعاً — قطع دجاج طرية مطهوة بصوص غني ومتبل.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 2, image: '/khayala/dawood.jpg' },
+  { id: 'chicken-curry', category: 'chicken', name: 'دجاج كاري', desc: 'الأكثر مبيعاً — دجاج بالكاري الغني بالتوابل الشرقية المتوازنة.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 3, image: '/khayala/curry.jpg' },
+  { id: 'indian-chicken-kofta', category: 'chicken', name: 'كفتة دجاج هندي', desc: 'الأكثر مبيعاً — كفتة دجاج متبلة بتوابل هندية في صوص ناعم.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 4, image: '/khayala/kofta.jpg' },
+  { id: 'chicken-charcoal', category: 'chicken', name: 'دجاج على الفحم', desc: '', badge: '', bestSeller: false, available: true, price: 0, options: [], sort: 5, image: '/khayala/faham.jpg' },
+  { id: 'chicken-mathbi', category: 'chicken', name: 'دجاج مظبي', desc: '', badge: '', bestSeller: false, available: true, price: 0, options: [], sort: 6, image: '/khayala/mazby.jpg' },
   { id: 'chicken-shawayah', category: 'chicken', name: 'دجاج شواية', desc: '', badge: '', bestSeller: false, available: true, price: 0, options: [], sort: 7, image: '' },
   { id: 'chicken-madghout', category: 'chicken', name: 'دجاج مضغوط', desc: '', badge: '', bestSeller: false, available: true, price: 0, options: [], sort: 8, image: '' },
 
@@ -93,7 +93,6 @@ export function buildMirroredMenu(_liveMenu = [], customLocalList = null, custom
   const baseIds = new Set(KHAYALA_BASE_MENU.map((x) => String(x.id).trim()))
   const result = []
 
-  // بداية نظيفة من منيو الخيالة الأساسية + تعديلاتك المحلية فقط (بدون سحب صور/أسعار/خيارات قديمة)
   KHAYALA_BASE_MENU.forEach((baseItem, index) => {
     const idKey = String(baseItem.id).trim()
     if (deletedSet.has(idKey)) return
@@ -120,7 +119,6 @@ export function buildMirroredMenu(_liveMenu = [], customLocalList = null, custom
     })
   })
 
-  // الأصناف الجديدة التي يضيفها المستخدم من لوحة الإدارة فقط
   localList.forEach((locRow, idx) => {
     const idKey = String(locRow?.id || '').trim()
     if (!idKey || baseIds.has(idKey) || deletedSet.has(idKey)) return
@@ -142,4 +140,4 @@ export function buildMirroredMenu(_liveMenu = [], customLocalList = null, custom
   })
 
   return result
-}
+                   } 
