@@ -31,33 +31,57 @@ export const PHONE_NUMBERS = ['+966581776979', '554057141']
 
 export const CATEGORIES = [
   {
-    key: 'feasts',
-    name: 'الذبائح والولائم',
-    hint: 'مفاطيح، مندي، ومظبي للمناسبات والعزائم',
+    key: 'chicken',
+    name: 'الدجاج',
+    hint: 'أطباق دجاج مميزة، مندي، مظبي، شواية، مضغوط، وفحم',
+    icon: 'flame',
+    note: 'الأكثر مبيعًا ومميز: دجاج برياني، وداد باشا بالدجاج، دجاج كاري، وكفتة دجاج هندي',
+    image: '',
+  },
+  {
+    key: 'meat',
+    name: 'اللحوم',
+    hint: 'لحم مندي وولائم طازجة',
     icon: 'sparkles',
-    note: 'يُفضّل الحجز المسبق للولائم والذبائح الكاملة',
     image: '',
   },
   {
     key: 'grills',
-    name: 'المشويات والأطباق الرئيسية',
-    hint: 'مشويات على الفحم وأطباق يومية شهية',
+    name: 'المشويات',
+    hint: 'كباب دجاج، كباب لحم، ومشويات الخيالة المميزة',
     icon: 'grid',
     image: '',
   },
   {
-    key: 'sides',
-    name: 'المقبلات والمشروبات',
-    hint: 'مقبلات طازجة، سلطات، ومشروبات باردة',
+    key: 'salads',
+    name: 'السلطات والمقبلات',
+    hint: 'سلطات متنوعة، مقبلات باردة وساخنة',
     icon: 'layers',
+    image: '',
+  },
+  {
+    key: 'desserts',
+    name: 'الحلويات',
+    hint: 'حلويات شرقية وغربية وبودينج',
+    icon: 'sparkles',
+    image: '',
+  },
+  {
+    key: 'drinks',
+    name: 'العصائر',
+    hint: 'مشروبات غازية، لبن، زبادي، ومياه باردة',
+    icon: 'grid',
     image: '',
   },
 ]
 
 export const CATEGORY_IMAGES = {
-  feasts: [],
+  chicken: [],
+  meat: [],
   grills: [],
-  sides: [],
+  salads: [],
+  desserts: [],
+  drinks: [],
 }
 
 export const IMAGE_CREDITS = []
@@ -87,20 +111,23 @@ export const SIDE_EXTRAS = [
 ]
 
 export const SIDE_EXTRAS_BY_CATEGORY = {
-  feasts: ['extra_salad', 'extra_dakkous'],
+  chicken: ['extra_tahini', 'extra_garlic', 'extra_salad', 'extra_dakkous'],
+  meat: ['extra_salad', 'extra_dakkous'],
   grills: ['extra_tahini', 'extra_garlic', 'extra_salad'],
-  sides: [],
+  salads: [],
+  desserts: [],
+  drinks: [],
 }
 
 export const SIDE_EXTRAS_CATEGORIES = Object.keys(SIDE_EXTRAS_BY_CATEGORY)
 
-export const NO_ADDONS_CATEGORIES = ['sides']
+export const NO_ADDONS_CATEGORIES = ['salads', 'desserts', 'drinks']
 
 export const SAVORY_EXTRA_WORDS = ['طحينة', 'ثومية', 'دقوس']
 
 export const NO_SAVORY_ADDONS_CATEGORIES = []
 
-export const FREE_RICE_CATEGORIES = ['feasts']
+export const FREE_RICE_CATEGORIES = ['chicken', 'meat']
 
 export function sideExtrasFor(category) {
   const ids = SIDE_EXTRAS_BY_CATEGORY[category]
@@ -212,7 +239,7 @@ export function orderItemsSummary(items) {
 }
 
 export function buildOrderMessage(order, settings) {
-  const brandName = settings?.restaurantName || settings?.brandName || BRAND.name
+  const brandName = BRAND.name || settings?.restaurantName || settings?.brandName
   const lines = []
   lines.push(`*طلب جديد من ${brandName}*`)
   lines.push(`رقم الطلب: ${order.orderNo}`)
@@ -242,4 +269,4 @@ export function buildOrderMessage(order, settings) {
   if (order.location?.link) lines.push(`موقع العميل: ${order.location.link}`)
   if (order.notes) lines.push(`ملاحظات عامة: ${order.notes}`)
   return lines.join('\n')
-                           }
+}
