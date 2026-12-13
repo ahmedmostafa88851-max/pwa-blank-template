@@ -78,7 +78,7 @@ function SizePicker({ value, onChange }) {
   const current = value || 'normal'
   return (
     <div>
-      <div className="text-[11.5px] font-bold text-white/50 mb-1.5">حجم صورة الصنف في المنيو</div>
+      <div className="text-[11.5px] font-bold text-slate-600 mb-1.5">حجم صورة الصنف في المنيو</div>
       <div className="grid grid-cols-3 gap-1.5">
         {IMAGE_SIZES.map((s) => {
           const active = current === s.key
@@ -88,12 +88,14 @@ function SizePicker({ value, onChange }) {
               type="button"
               onClick={() => onChange(s.key)}
               className={`rounded-xl border px-2 py-2 flex flex-col items-center gap-1 transition ${
-                active ? 'border-primary/70 bg-primary/12' : 'border-white/10 bg-white/[0.03] hover:border-primary/35'
+                active
+                  ? 'border-amber-500 bg-amber-50 text-amber-900'
+                  : 'border-slate-200 bg-slate-50 hover:border-slate-300 text-slate-700'
               }`}
             >
-              <span className={`w-full rounded-md ${s.box} ${active ? 'bg-primary/40' : 'bg-white/12'}`} />
-              <span className={`text-[11.5px] font-bold ${active ? 'text-primary' : 'text-white/65'}`}>{s.label}</span>
-              <span className="text-[9.5px] text-white/30">{s.hint}</span>
+              <span className={`w-full rounded-md ${s.box} ${active ? 'bg-amber-300/70' : 'bg-slate-200'}`} />
+              <span className={`text-[11.5px] font-bold ${active ? 'text-amber-900' : 'text-slate-700'}`}>{s.label}</span>
+              <span className="text-[9.5px] text-slate-500">{s.hint}</span>
             </button>
           )
         })}
@@ -108,11 +110,11 @@ function Toggle({ on, onChange }) {
       type="button"
       onClick={onChange}
       className={`h-6 w-11 rounded-full border transition-colors relative shrink-0 ${
-        on ? 'bg-primary/80 border-primary' : 'bg-white/10 border-white/20'
+        on ? 'bg-emerald-600 border-emerald-600' : 'bg-slate-200 border-slate-300'
       }`}
       aria-label="تفعيل"
     >
-      <span className={`absolute top-[2px] h-[18px] w-[18px] rounded-full bg-white transition-all ${on ? 'left-[2px]' : 'right-[2px]'}`} />
+      <span className={`absolute top-[2px] h-[18px] w-[18px] rounded-full bg-white shadow-xs transition-all ${on ? 'left-[2px]' : 'right-[2px]'}`} />
     </button>
   )
 }
@@ -136,7 +138,6 @@ export default function MenuTab() {
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
-  // مطابقة كاملة مع منيو الصفحة الرئيسية عبر buildMirroredMenu
   const mergedItems = useMemo(() => {
     return buildMirroredMenu(baseMenu, localItems, deletedIds)
   }, [baseMenu, localItems, deletedIds])
@@ -259,58 +260,61 @@ export default function MenuTab() {
   const shell = document.getElementById('app-shell') || document.body
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-2">
-        <div className="text-[13px] font-bold text-white/70">إدارة منيو {BRAND.shortName}</div>
+    <div className="text-slate-900">
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="text-[13px] font-extrabold text-slate-900">إدارة منيو {BRAND.shortName}</div>
         <button
           type="button"
           onClick={() => { setErr(''); setWarn(''); setEditing(emptyItem('chicken')) }}
-          className="btn-gold px-3 py-1.5 text-[12px] flex items-center gap-1.5"
+          className="btn-gold px-3 py-1.5 text-[12px] flex items-center gap-1.5 shrink-0"
         >
           <Plus size={14} /> صنف جديد
         </button>
       </div>
 
-      {err && <div className="mb-2 rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-200">{err}</div>}
-      {warn && <div className="mb-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-200">{warn}</div>}
-      {msg && <div className="mb-2 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-200 flex items-center gap-1.5"><Check size={13} /> {msg}</div>}
+      {err && <div className="mb-2 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-[12px] font-bold text-rose-800">{err}</div>}
+      {warn && <div className="mb-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] font-bold text-amber-900">{warn}</div>}
+      {msg && <div className="mb-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-[12px] font-bold text-emerald-800 flex items-center gap-1.5"><Check size={13} /> {msg}</div>}
 
-      {loading && !mergedItems.length && <div className="h-24 rounded-2xl bg-white/[0.04] animate-pulse" />}
+      {loading && !mergedItems.length && <div className="h-24 rounded-2xl bg-slate-100 animate-pulse" />}
 
       <div className="space-y-3">
         {grouped.map((c) => (
-          <div key={c.key} className="panel p-3">
-            <div className="flex items-center justify-between mb-1.5">
-              <div className="text-[12.5px] font-bold text-primary">{c.name}</div>
+          <div key={c.key} className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+            <div className="flex items-center justify-between mb-2">
+              <div className="text-[13px] font-extrabold text-slate-900">{c.name}</div>
               <div className="flex items-center gap-2">
-                <span className="text-[10.5px] text-white/30">{c.items.length} صنف</span>
+                <span className="text-[11px] font-bold text-slate-500">{c.items.length} صنف</span>
                 <button
                   type="button"
                   onClick={() => { setErr(''); setWarn(''); setMsg(''); setEditing(emptyItem(c.key)) }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-primary/35 bg-primary/10 px-1.5 py-0.5 text-[10.5px] font-bold text-primary transition-colors hover:bg-primary/20"
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900 transition-colors hover:bg-amber-100"
                   aria-label={`إضافة صنف في ${c.name}`}
                 >
                   <Plus size={12} /> إضافة
                 </button>
               </div>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               {c.items.map((item) => {
                 const best = isItemBestSeller(item)
                 const img = sanitizeImageUrl(item.image)
                 return (
-                  <div key={item.id} className="flex items-center gap-2 rounded-xl border border-white/8 bg-white/[0.02] px-2.5 py-2">
-                    <div className="h-9 w-9 shrink-0 rounded-lg overflow-hidden border border-white/10 bg-[#0b0b0e] grid place-items-center">
+                  <div
+                    key={item.id}
+                    className="flex items-center gap-2 rounded-xl border border-slate-200/90 bg-slate-50/70 px-2.5 py-2"
+                  >
+                    <div className="h-10 w-10 shrink-0 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 grid place-items-center">
                       {img
                         ? <img src={img} alt="" className="h-full w-full object-cover" />
-                        : <span className="text-[9px] text-white/25">بدون</span>}
+                        : <span className="text-[9.5px] font-bold text-slate-500">بدون</span>}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className={`text-[12.5px] font-bold truncate flex items-center gap-1 ${item.available === false ? 'text-white/35 line-through' : ''}`}>
+                      <div className={`text-[12.5px] font-extrabold truncate flex items-center gap-1 ${item.available === false ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
                         <span className="truncate">{item.name}</span>
                         {best && <span className="shrink-0 text-[11px]" title="الأكثر مبيعاً">🔥</span>}
                       </div>
-                      <div className="text-[10.5px] text-white/40 truncate">
+                      <div className="text-[10.5px] font-medium text-slate-500 truncate">
                         {item.priceOnRequest
                           ? 'السعر عند التأكيد'
                           : (item.options || [])
@@ -319,7 +323,9 @@ export default function MenuTab() {
                               .join(' • ')}
                       </div>
                     </div>
+
                     <Toggle on={item.available !== false} onChange={() => toggleAvailable(item)} />
+
                     <button
                       type="button"
                       onClick={() => {
@@ -333,18 +339,26 @@ export default function MenuTab() {
                           options: (item.options || []).map((o) => ({ ...o })),
                         })
                       }}
-                      className="text-white/45 hover:text-primary p-1"
+                      className="h-8 w-8 shrink-0 grid place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800 transition-colors"
                       aria-label="تعديل"
+                      title="تعديل"
                     >
-                      <Pencil size={14} />
+                      <Pencil size={14} strokeWidth={2.2} />
                     </button>
-                    <button type="button" onClick={() => removeItem(item)} className="text-white/30 hover:text-rose-400 p-1" aria-label="حذف">
-                      <Trash2 size={14} />
+
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item)}
+                      className="h-8 w-8 shrink-0 grid place-items-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 hover:text-rose-700 transition-colors"
+                      aria-label="حذف"
+                      title="حذف"
+                    >
+                      <Trash2 size={14} strokeWidth={2.2} />
                     </button>
                   </div>
                 )
               })}
-              {!c.items.length && <div className="text-[11px] text-white/25 py-1">لا توجد أصناف في هذا القسم.</div>}
+              {!c.items.length && <div className="text-[11px] text-slate-400 py-1">لا توجد أصناف في هذا القسم.</div>}
             </div>
           </div>
         ))}
@@ -352,18 +366,18 @@ export default function MenuTab() {
 
       {editing && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end md:items-center justify-center"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end md:items-center justify-center"
           style={{ height: 'var(--visual-height, 100dvh)' }}
           onClick={() => setEditing(null)}
         >
           <div
-            className="w-full md:max-w-lg bg-[#0e0e12] border-t md:border border-primary/25 rounded-t-3xl md:rounded-3xl p-4 overflow-y-auto sheet-in"
+            className="w-full md:max-w-lg bg-white text-slate-900 border-t md:border border-slate-200 rounded-t-3xl md:rounded-3xl p-4 overflow-y-auto sheet-in shadow-xl"
             style={{ maxHeight: 'calc(var(--visual-height, 100dvh) - 1.5rem)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-display gold-text text-lg">{editing.id ? 'تعديل صنف' : 'صنف جديد'}</h3>
-              <button type="button" onClick={() => setEditing(null)} className="text-white/50 hover:text-white p-1" aria-label="إغلاق">
+              <button type="button" onClick={() => setEditing(null)} className="text-slate-500 hover:text-slate-900 p-1" aria-label="إغلاق">
                 <X size={18} />
               </button>
             </div>
@@ -386,15 +400,15 @@ export default function MenuTab() {
                 {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
               </select>
 
-              <div className="flex items-center justify-between rounded-xl border border-white/10 px-3 py-2">
-                <span className="text-[12px] font-bold text-white/70">متوفر في المنيو</span>
+              <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                <span className="text-[12px] font-bold text-slate-800">متوفر في المنيو</span>
                 <Toggle on={editing.available !== false} onChange={() => setEditing({ ...editing, available: editing.available === false })} />
               </div>
 
-              <div className="flex items-center justify-between rounded-xl border border-primary/25 bg-primary/[0.05] px-3 py-2">
+              <div className="flex items-center justify-between rounded-xl border border-amber-300 bg-amber-50/70 px-3 py-2">
                 <div>
-                  <span className="text-[12px] font-bold text-primary">🔥 الأكثر مبيعاً</span>
-                  <div className="text-[10px] text-white/40">يُظهر شارة «الأكثر مبيعاً 🔥» على الصنف في المنيو</div>
+                  <span className="text-[12px] font-bold text-amber-900">🔥 الأكثر مبيعاً</span>
+                  <div className="text-[10px] text-amber-800/80">يُظهر شارة «الأكثر مبيعاً 🔥» على الصنف في المنيو</div>
                 </div>
                 <Toggle
                   on={!!editing.bestSeller}
@@ -409,10 +423,10 @@ export default function MenuTab() {
                 />
               </div>
 
-              <div className="flex items-center justify-between rounded-xl border border-white/10 px-3 py-2">
+              <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                 <div>
-                  <span className="text-[12px] font-bold text-white/70">السعر عند التأكيد</span>
-                  <div className="text-[10px] text-white/35">للأصناف التي يحدد سعرها عند التواصل</div>
+                  <span className="text-[12px] font-bold text-slate-800">السعر عند التأكيد</span>
+                  <div className="text-[10px] text-slate-500">للأصناف التي يحدد سعرها عند التواصل</div>
                 </div>
                 <Toggle on={!!editing.priceOnRequest} onChange={() => setEditing({ ...editing, priceOnRequest: !editing.priceOnRequest })} />
               </div>
@@ -428,13 +442,13 @@ export default function MenuTab() {
               )}
 
               <div>
-                <div className="text-[11.5px] font-bold text-white/50 mb-1">الخيارات والأسعار</div>
-                <div className="text-[10px] text-white/30 mb-1.5 leading-relaxed">
+                <div className="text-[11.5px] font-bold text-slate-700 mb-1">الخيارات والأسعار</div>
+                <div className="text-[10px] text-slate-500 mb-1.5 leading-relaxed">
                   «الحجم» يحدد سعر الطبق، «اختيار» مثل نوع الرز، «إضافة» تُضاف للسعر ويقدر العميل يختار أكثر من واحدة.
                 </div>
                 <div className="space-y-1.5">
                   {(editing.options || []).map((o, i) => (
-                    <div key={i} className="rounded-xl border border-white/10 bg-white/[0.02] p-2 space-y-1.5">
+                    <div key={i} className="rounded-xl border border-slate-200 bg-slate-50 p-2 space-y-1.5">
                       <div className="flex items-center gap-1.5">
                         <input
                           className="field flex-[2.2] min-w-0 text-[12.5px]"
@@ -460,7 +474,7 @@ export default function MenuTab() {
                         <button
                           type="button"
                           onClick={() => setEditing({ ...editing, options: editing.options.filter((_, idx) => idx !== i) })}
-                          className="shrink-0 text-white/30 hover:text-rose-400 px-1"
+                          className="shrink-0 text-rose-600 hover:text-rose-700 px-1"
                           aria-label="حذف الخيار"
                         >
                           <Trash2 size={15} />
@@ -479,7 +493,7 @@ export default function MenuTab() {
                                 setEditing({ ...editing, options: next })
                               }}
                               className={`flex-1 rounded-lg border py-1 text-[10.5px] font-bold transition ${
-                                active ? 'border-primary/70 bg-primary/15 text-primary' : 'border-white/10 text-white/45'
+                                active ? 'border-amber-500 bg-amber-100 text-amber-900' : 'border-slate-200 bg-white text-slate-600'
                               }`}
                             >
                               {g.label}
@@ -508,7 +522,7 @@ export default function MenuTab() {
               />
             </div>
 
-            {err && <p className="mt-2 text-[11.5px] text-rose-300">{err}</p>}
+            {err && <p className="mt-2 text-[11.5px] font-bold text-rose-700">{err}</p>}
 
             <button type="button" onClick={save} disabled={saving} className="btn-gold w-full py-3 mt-3 text-[14px] flex items-center justify-center gap-2">
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} حفظ الصنف
@@ -519,4 +533,4 @@ export default function MenuTab() {
       )}
     </div>
   )
-                                               }
+                                     }
