@@ -35,7 +35,7 @@ export const CATEGORIES = [
     name: 'الدجاج',
     hint: 'أطباق دجاج مميزة، مندي، مظبي، شواية، مضغوط، وفحم',
     icon: 'flame',
-    note: 'الأكثر مبيعًا ومميز: دجاج برياني، وداد باشا بالدجاج، دجاج كاري، وكفتة دجاج هندي',
+    note: 'الأكثر مبيعًا ومميز: دجاج برياني، داود باشا بالدجاج، دجاج كاري، وكفتة دجاج هندي',
     image: '',
   },
   {
@@ -148,12 +148,12 @@ export function visibleExtraOptions(category, options) {
 }
 
 export const STATUSES = [
-  { key: 'جديد', label: 'جديد', chip: 'bg-amber-400/15 text-amber-700 border-amber-400/40', dot: 'bg-amber-500' },
-  { key: 'مقبول', label: 'مقبول', chip: 'bg-sky-400/15 text-sky-700 border-sky-400/40', dot: 'bg-sky-500' },
-  { key: 'قيد التحضير', label: 'قيد التحضير', chip: 'bg-orange-400/15 text-orange-700 border-orange-400/40', dot: 'bg-orange-500' },
-  { key: 'مع المندوب', label: 'مع المندوب', chip: 'bg-violet-400/15 text-violet-700 border-violet-400/40', dot: 'bg-violet-500' },
-  { key: 'مكتمل', label: 'مكتمل', chip: 'bg-emerald-400/15 text-emerald-700 border-emerald-400/40', dot: 'bg-emerald-500' },
-  { key: 'ملغي', label: 'ملغي', chip: 'bg-rose-400/15 text-rose-700 border-rose-400/40', dot: 'bg-rose-500' },
+  { key: 'جديد', label: 'جديد', chip: 'bg-amber-50 text-amber-900 border-amber-300', dot: 'bg-amber-600' },
+  { key: 'مقبول', label: 'مقبول', chip: 'bg-sky-50 text-sky-900 border-sky-300', dot: 'bg-sky-600' },
+  { key: 'قيد التحضير', label: 'قيد التحضير', chip: 'bg-orange-50 text-orange-900 border-orange-300', dot: 'bg-orange-600' },
+  { key: 'مع المندوب', label: 'مع المندوب', chip: 'bg-violet-50 text-violet-900 border-violet-300', dot: 'bg-violet-600' },
+  { key: 'مكتمل', label: 'مكتمل', chip: 'bg-emerald-50 text-emerald-900 border-emerald-300', dot: 'bg-emerald-600' },
+  { key: 'ملغي', label: 'ملغي', chip: 'bg-rose-50 text-rose-900 border-rose-300', dot: 'bg-rose-600' },
 ]
 
 export const STATUS_STEPS = ['جديد', 'مقبول', 'قيد التحضير', 'مع المندوب', 'مكتمل']
