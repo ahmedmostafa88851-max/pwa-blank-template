@@ -11,7 +11,28 @@ const DEBOUNCE_MS = 350
 const MAX_WAIT_MS = 2200
 const MIN_READ_GAP_MS = 2000
 const RECOVERY_MIN_GAP_MS = 6000
-const CACHE_PREFIX = 'fakhama_live_cache_v1:'
+const LEGACY_CACHE_PREFIX = 'fakhama_live_cache_v1:'
+const CACHE_PREFIX = 'khayala_live_cache_v1:'
+
+function purgeLegacyLiveCache() {
+  if (typeof localStorage === 'undefined') return
+  try {
+    const keysToRemove = []
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith(LEGACY_CACHE_PREFIX)) {
+        keysToRemove.push(k)
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k)
+    }
+  } catch {
+    // تجاهل قيود التخزين
+  }
+}
+
+purgeLegacyLiveCache()
 
 function normalizeRows(rows) {
   if (Array.isArray(rows)) return rows.filter(Boolean)
