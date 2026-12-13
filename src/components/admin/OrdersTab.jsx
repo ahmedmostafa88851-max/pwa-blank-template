@@ -1,85 +1,32 @@
 // OrdersTab.jsx
 import { useMemo, useState } from 'react'
-import { createClient } from '@supabase/supabase-js'
 import { Phone, MessageCircle, MapPin, ChevronDown, RefreshCw, Loader2, Inbox, Archive } from 'lucide-react'
 import { useLiveShared } from '../../lib/useLive'
-import { db } from '../../lib/db'
 import { share } from '../../lib/share'
 import MapView from '../MapView'
 import {
-  STATUSES, statusMeta, money, formatDate, ORDER_TYPE_LABEL, PAYMENT_LABEL, buildOrderMessage,
+  BRAND,
+  STATUSES,
+  statusMeta,
+  money,
+  formatDate,
+  ORDER_TYPE_LABEL,
+  PAYMENT_LABEL,
+  buildOrderMessage,
 } from '../../constants'
 
-const DELIVERY_SUPABASE_URL = 'https://hgvdfxwryrgiltjeojiw.supabase.co'
-const DELIVERY_SUPABASE_KEY = 'sb_publishable_22uvtFKPYNze_6kRmn-ilg_CL5FlJt8'
+// عتبة بداية عرض طلبات الخيالة الجديدة
+const NEW_ERA_TIMESTAMP = Date.parse('2026-12-13T00:00:00+03:00')
 
-// عتبة بداية عرض طلبات الخيالة الجديدة (تقدر تغيّر التاريخ ده لأي وقت تحبه)
-const NEW_ERA_TIMESTAMP = Date.parse('2026-12-01T00:00:00Z')
-
-const deliverySupabase = createClient(DELIVERY_SUPABASE_URL, DELIVERY_SUPABASE_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-})
-
-function mapArabicStatusToDelivery(status) {
-  const s = String(status || '').trim()
-  const lower = s.toLowerCase()
-  if (s.includes('مكتمل') || lower === 'delivered') return 'delivered'
-  if (s.includes('مندوب') || s.includes('توصيل') || s.includes('طريق') || lower === 'picked' || lower === 'on_the_way') {
-    return 'picked'
-  }
-  if (s.includes('تحضير') || s.includes('تجهيز') || lower === 'preparing') return 'preparing'
-  if (s.includes('مقبول') || lower === 'accepted') return 'accepted'
-  if (s.includes('ملغي') || lower === 'cancelled' || lower === 'canceled') return 'cancelled'
-  return 'assigned'
-}
-
-async function syncDeliveryOrderStatus(orderObj, status) {
-  const candidates = [
-    orderObj?.id,
-    orderObj?.orderNo,
-    orderObj?.orderNumber,
-    orderObj?.code,
-  ]
-    .filter((v) => v !== undefined && v !== null && String(v).trim() !== '')
-    .map((v) => String(v).trim())
-
-  if (!candidates.length) return
-
-  const cleanDigitsList = candidates.map((c) => c.replace(/^#?BF-?/i, '').trim()).filter(Boolean)
-  const allKeys = new Set([...candidates, ...cleanDigitsList])
-  const deliveryStatus = mapArabicStatusToDelivery(status)
-
-  try {
-    const { data: rows } = await deliverySupabase
-      .from('orders')
-      .select('id, code, order_no, order_number, status')
-      .limit(150)
-
-    if (!Array.isArray(rows) || !rows.length) return
-
-    const matchedRows = rows.filter((r) => {
-      const rKeys = [
-        r.id,
-        r.code,
-        r.order_no,
-        r.order_number,
-        String(r.code || '').replace(/^#?BF-?/i, '').trim(),
-      ]
-        .filter((v) => v !== undefined && v !== null && String(v).trim() !== '')
-        .map((v) => String(v).trim())
-
-      return rKeys.some((k) => allKeys.has(k))
-    })
-
-    for (const row of matchedRows) {
-      await deliverySupabase
-        .from('orders')
-        .update({ status: deliveryStatus })
-        .eq('id', row.id)
-    }
-  } catch {
-    // تجاهل خطأ المزامنة الفرعية إذا لم يكن الطلب منقولاً لقاعدة التوصيل بعد
-  }
+function hasLegacyBrandMark(val) {
+  const clean = String(val || '').trim().toLowerCase()
+  if (!clean) return false
+  return (
+    clean.includes('فخامة') ||
+    clean.includes('فخامه') ||
+    clean.includes('fakhama') ||
+    clean.includes('alfakhamah')
+  )
 }
 
 function normalizeOrder(raw) {
@@ -106,6 +53,8 @@ function orderTimestamp(o) {
 }
 
 function isLegacyOrder(o) {
+  const serialized = JSON.stringify(o || {})
+  if (hasLegacyBrandMark(serialized)) return true
   const ts = orderTimestamp(o)
   if (!ts) return true
   return ts < NEW_ERA_TIMESTAMP
@@ -174,7 +123,8 @@ function buildCustomerStatusMessage(orderObj, settings) {
   const customerName = orderObj?.customer?.name || orderObj?.customerName || 'عميلنا العزيز'
   const orderNumber = orderObj?.orderNo || orderObj?.orderNumber || orderObj?.id || ''
   const isPickup = isPickupOrder(orderObj)
-  const brandTitle = settings?.name || 'مطاعم ومطابخ الخيالة'
+  const rawBrand = String(settings?.restaurantName || settings?.name || '').trim()
+  const brandTitle = !rawBrand || hasLegacyBrandMark(rawBrand) ? BRAND.name : rawBrand
 
   if (raw.includes('تحضير') || raw.includes('تجهيز') || lower.includes('prepar')) {
     return `مرحبًا ${customerName}، طلبك رقم ${orderNumber} قيد التحضير الآن في ${brandTitle}.`
@@ -214,7 +164,7 @@ function buildCustomerStatusMessage(orderObj, settings) {
       ? `مرحبًا ${customerName}، تم قبول طلبك رقم ${orderNumber} من ${brandTitle}، وهذه تفاصيل طلبك:`
       : `مرحبًا ${customerName}، تم استلام طلبك رقم ${orderNumber} في ${brandTitle}، وهذه تفاصيل طلبك:`
 
-  return `${lead}\n\n${buildOrderMessage(orderObj, settings)}`
+  return `${lead}\n\n${buildOrderMessage(orderObj, { ...settings, name: brandTitle })}`
 }
 
 export default function OrdersTab({ settings }) {
@@ -273,26 +223,16 @@ export default function OrdersTab({ settings }) {
     setBusyId(rowKey)
     setErr('')
 
-    setStatusOverrides((prev) => ({
-      ...prev,
-      ...(rowKey ? { [rowKey]: status } : {}),
-      ...(orderObj?.id != null ? { [String(orderObj.id)]: status } : {}),
-      ...(orderObj?.orderNo != null ? { [String(orderObj.orderNo)]: status } : {}),
-      ...(orderObj?.orderNumber != null ? { [String(orderObj.orderNumber)]: status } : {}),
-    }))
-
     try {
-      await db.updateShared('orders', String(targetId), { status })
-      await syncDeliveryOrderStatus(orderObj, status)
-      if (typeof refetch === 'function') {
-        await refetch()
-      }
-    } catch (e) {
-      setErr(
-        e?.message
-          ? `تم تحديث الحالة محليًا، لكن تعذر تثبيتها على السيرفر: ${e.message}`
-          : 'تم تحديث الحالة محليًا، لكن تعذر تثبيتها على السيرفر.',
-      )
+      setStatusOverrides((prev) => ({
+        ...prev,
+        ...(rowKey ? { [rowKey]: status } : {}),
+        ...(orderObj?.id != null ? { [String(orderObj.id)]: status } : {}),
+        ...(orderObj?.orderNo != null ? { [String(orderObj.orderNo)]: status } : {}),
+        ...(orderObj?.orderNumber != null ? { [String(orderObj.orderNumber)]: status } : {}),
+      }))
+    } catch {
+      setErr('تعذر تحديث حالة الطلب في الجلسة الحالية.')
     } finally {
       setBusyId('')
     }
@@ -302,7 +242,7 @@ export default function OrdersTab({ settings }) {
     <div>
       <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
         <div className="text-[13px] font-extrabold text-slate-900">
-          الطلبات المباشرة {showArchive ? '(شاملة الأرشيف القديم)' : '(طلبات الخيالة الجديدة)'}
+          طلبات {BRAND.shortName} {showArchive ? '(شاملة الأرشيف)' : '(الجديدة)'}
         </div>
         <div className="flex items-center gap-1.5">
           <button
@@ -493,4 +433,4 @@ export default function OrdersTab({ settings }) {
       </div>
     </div>
   )
-}
+                  }
