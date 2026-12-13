@@ -14,6 +14,8 @@ const SUPABASE_ANON_KEY =
   'sb_publishable_22uvtFKPYNze_6kRmn-ilg_CL5FlJt8'
 
 const TABLE_NAME = 'app_data'
+const LEGACY_STORAGE_PREFIX = 'bait_alfakhama_app_data__'
+const STORAGE_PREFIX = 'khayala_app_data__'
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
@@ -25,8 +27,28 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 const _listeners = new Map()
 let _subSeq = 0
 
+function _purgeLegacyStorage() {
+  if (typeof localStorage === 'undefined') return
+  try {
+    const keys = []
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith(LEGACY_STORAGE_PREFIX)) {
+        keys.push(k)
+      }
+    }
+    for (const k of keys) {
+      localStorage.removeItem(k)
+    }
+  } catch {
+    // ignore storage access errors
+  }
+}
+
+_purgeLegacyStorage()
+
 function _storageKey(collection) {
-  return `bait_alfakhama_app_data__${collection}`
+  return `${STORAGE_PREFIX}${collection}`
 }
 
 function _readLocal(collection) {
@@ -141,6 +163,18 @@ async function _saveCollectionRows(collection, rows) {
 }
 
 export const db = {
+  async purgeLegacyData(collections = ['orders', 'menu', 'banners', 'coupons', 'videos', 'settings']) {
+    _purgeLegacyStorage()
+    for (const col of collections) {
+      try {
+        localStorage.removeItem(_storageKey(col))
+      } catch {
+        // ignore
+      }
+    }
+    return true
+  },
+
   async insert(tableName, data, id) {
     const rows = await _fetchCollectionRows(tableName)
     const now = new Date().toISOString()
