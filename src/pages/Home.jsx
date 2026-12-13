@@ -26,11 +26,11 @@ const KHAYALA_BANNERS = []
 
 // منيو مطاعم ومطابخ الخيالة — مرتب حسب الأقسام والأصناف المطلوبة
 const KHAYALA_MENU = [
-  // أولاً: قسم الدجاج (الأربعة المميزة والأكثر مبيعاً في أول المنيو)
+  // أولاً: قسم الدجاج (الأربعة الأكثر مبيعاً في أول المنيو)
   { id: 'chicken-biryani', category: 'chicken', name: 'دجاج برياني', desc: 'الأكثر مبيعًا — دجاج متبل على الطريقة الهندية مع أرز بسمتي معطر.', badge: 'الأكثر مبيعًا', price: 0, sort: 1, image: '' },
   { id: 'chicken-wadad-basha', category: 'chicken', name: 'وداد باشا بالدجاج', desc: 'الأكثر مبيعًا — قطع دجاج طرية مطهوة بصوص غني ومتبل.', badge: 'الأكثر مبيعًا', price: 0, sort: 2, image: '' },
-  { id: 'chicken-curry', category: 'chicken', name: 'دجاج كاري', desc: 'صنف مميز — دجاج بالكاري الغني بالتوابل الشرقية المتوازنة.', badge: 'مميز', price: 0, sort: 3, image: '' },
-  { id: 'indian-chicken-kofta', category: 'chicken', name: 'كفتة دجاج هندي', desc: 'صنف مميز — كفتة دجاج متبلة بتوابل هندية في صوص ناعم.', badge: 'مميز', price: 0, sort: 4, image: '' },
+  { id: 'chicken-curry', category: 'chicken', name: 'دجاج كاري', desc: 'الأكثر مبيعًا — دجاج بالكاري الغني بالتوابل الشرقية المتوازنة.', badge: 'الأكثر مبيعًا', price: 0, sort: 3, image: '' },
+  { id: 'indian-chicken-kofta', category: 'chicken', name: 'كفتة دجاج هندي', desc: 'الأكثر مبيعًا — كفتة دجاج متبلة بتوابل هندية في صوص ناعم.', badge: 'الأكثر مبيعًا', price: 0, sort: 4, image: '' },
   { id: 'chicken-charcoal', category: 'chicken', name: 'دجاج على الفحم', desc: '', badge: '', price: 0, sort: 5, image: '' },
   { id: 'chicken-mathbi', category: 'chicken', name: 'دجاج مظبي', desc: '', badge: '', price: 0, sort: 6, image: '' },
   { id: 'chicken-shawayah', category: 'chicken', name: 'دجاج شواية', desc: '', badge: '', price: 0, sort: 7, image: '' },
@@ -42,7 +42,7 @@ const KHAYALA_MENU = [
   // ثالثاً: قسم المشويات
   { id: 'grill-chicken-kebab', category: 'grills', name: 'كباب دجاج', desc: '', badge: '', price: 0, sort: 1, image: '' },
   { id: 'grill-meat-kebab', category: 'grills', name: 'كباب لحم', desc: '', badge: '', price: 0, sort: 2, image: '' },
-  { id: 'khayala-special-grills', category: 'grills', name: 'مشويات الخيالة المميزة', desc: '', badge: 'مميز', price: 0, sort: 3, image: '' },
+  { id: 'khayala-special-grills', category: 'grills', name: 'مشويات الخيالة المميزة', desc: '', badge: 'الأكثر مبيعًا', price: 0, sort: 3, image: '' },
 
   // رابعاً: قسم السلطات والمقبلات
   { id: 'salad-arabic', category: 'salads', name: 'سلطة عربي', desc: '', badge: '', price: 0, sort: 1, image: '' },
@@ -595,4 +595,4 @@ export default function Home() {
       </footer>
     </div>
   )
-          }
+  }
