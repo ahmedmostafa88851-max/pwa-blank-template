@@ -1,4 +1,3 @@
-
 // data/khayalaMenu.js
 const LOCAL_MENU_KEY = 'khayala_local_menu_v1'
 const DELETED_MENU_KEY = 'khayala_deleted_menu_v1'
@@ -65,10 +64,9 @@ export const KHAYALA_BASE_MENU = [
   { id: 'drink-water', category: 'drinks', name: 'ماء', desc: '', badge: '', bestSeller: false, available: true, price: 0, sort: 8, image: '' },
 ]
 
-function isStaleLegacyImage(url) {
-  const clean = String(url || '').trim().toLowerCase()
-  if (!clean) return false
-  return clean.includes('fakhama') || clean.includes('alfakhamah') || clean.includes('bay-alfakhamah')
+function normalizeAnyImage(val) {
+  if (!val || typeof val !== 'string') return ''
+  return val.trim()
 }
 
 function readLocalList(key) {
@@ -110,8 +108,12 @@ export function buildMirroredMenu(liveMenu = [], customLocalList = null, customD
     const liveRow = liveById.get(idKey)
     const locRow = localById.get(idKey)
 
-    const rawImg = String(locRow?.image || liveRow?.image || baseItem.image || '').trim()
-    const cleanImg = isStaleLegacyImage(rawImg) ? '' : rawImg
+    // يقبل أي صورة من الجهاز (data:image أو blob أو رابط أو مسار) بدون استبعاد
+    const resolvedImage =
+      normalizeAnyImage(locRow?.image) ||
+      normalizeAnyImage(liveRow?.image) ||
+      normalizeAnyImage(baseItem.image)
+
     const baseSort = Number(baseItem.sort) || index + 1
     const locSort = Number(locRow?.sort)
 
@@ -119,7 +121,7 @@ export function buildMirroredMenu(liveMenu = [], customLocalList = null, customD
       ...baseItem,
       name: String(locRow?.name || baseItem.name).trim(),
       category: String(locRow?.category || baseItem.category).trim(),
-      image: cleanImg,
+      image: resolvedImage,
       available: locRow ? locRow.available !== false : true,
       price: locRow?.price ?? liveRow?.price ?? baseItem.price ?? 0,
       priceOnRequest: locRow?.priceOnRequest ?? liveRow?.priceOnRequest ?? false,
@@ -138,14 +140,12 @@ export function buildMirroredMenu(liveMenu = [], customLocalList = null, customD
   localList.forEach((locRow, idx) => {
     const idKey = String(locRow?.id || '').trim()
     if (!idKey || baseIds.has(idKey) || deletedSet.has(idKey)) return
-    const rawImg = String(locRow?.image || '').trim()
-    const cleanImg = isStaleLegacyImage(rawImg) ? '' : rawImg
     result.push({
       ...locRow,
       id: idKey,
       name: String(locRow.name || '').trim(),
       category: String(locRow.category || 'chicken').trim(),
-      image: cleanImg,
+      image: normalizeAnyImage(locRow?.image),
       available: locRow.available !== false,
       sort: Number(locRow.sort) || 99 + idx,
       _baseOrder: KHAYALA_BASE_MENU.length + idx,
@@ -153,4 +153,4 @@ export function buildMirroredMenu(liveMenu = [], customLocalList = null, customD
   })
 
   return result
-  }
+    }
