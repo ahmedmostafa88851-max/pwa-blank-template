@@ -2,45 +2,134 @@ import { useEffect, useState, useCallback } from 'react'
 import { Loader2, RefreshCw, TrendingUp, ReceiptText, XCircle, Truck } from 'lucide-react'
 import { db } from '../../lib/db'
 import Chart from '../Chart'
-import { money, statusMeta, ORDER_TYPE_LABEL } from '../../constants'
+import { BRAND, money, statusMeta, ORDER_TYPE_LABEL } from '../../constants'
 
-function startOfToday() {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  return d
+const NEW_ERA_TIMESTAMP = Date.parse('2026-12-13T00:00:00+03:00')
+
+function hasLegacyBrandMark(val) {
+  const clean = String(val || '').trim().toLowerCase()
+  if (!clean) return false
+  return (
+    clean.includes('فخامة') ||
+    clean.includes('فخامه') ||
+    clean.includes('fakhama') ||
+    clean.includes('alfakhamah')
+  )
+}
+
+function isKhayalaEraOrder(order) {
+  if (!order || typeof order !== 'object') return false
+  if (hasLegacyBrandMark(JSON.stringify(order))) return false
+  const rawDate = order.createdAt || order.data?.createdAt
+  const ts = rawDate ? Date.parse(rawDate) : NaN
+  if (!Number.isFinite(ts)) return false
+  return ts >= NEW_ERA_TIMESTAMP
+}
+
+function startOfPeriod(range) {
+  const todayStart = new Date()
+  todayStart.setHours(0, 0, 0, 0)
+  const eraStart = new Date(NEW_ERA_TIMESTAMP)
+
+  if (range === 'today') {
+    return new Date(Math.max(todayStart.getTime(), eraStart.getTime()))
+  }
+  const weekStart = new Date(Date.now() - 7 * 86400000)
+  return new Date(Math.max(weekStart.getTime(), eraStart.getTime()))
 }
 
 export default function SummaryTab() {
   const [range, setRange] = useState('today')
-  const [state, setState] = useState({ loading: true, error: '', sales: 0, count: 0, cancelled: 0, byStatus: [], byType: [] })
+  const [state, setState] = useState({
+    loading: true,
+    error: '',
+    sales: 0,
+    count: 0,
+    cancelled: 0,
+    byStatus: [],
+    byType: [],
+  })
 
   const load = useCallback(async () => {
     setState((s) => ({ ...s, loading: true, error: '' }))
-    const start = range === 'today' ? startOfToday() : new Date(Date.now() - 7 * 86400000)
-    const startISO = start.toISOString()
+    const start = startOfPeriod(range)
+    const startMs = start.getTime()
+
     try {
-      const [count, sales, cancelled, byStatus, byType] = await Promise.all([
-        db.countShared('orders', { createdAt: { gte: startISO } }).catch(() => 0),
-        db.sumShared('orders', 'total', { createdAt: { gte: startISO }, status: { ne: 'ملغي' } }).catch(() => 0),
-        db.countShared('orders', { createdAt: { gte: startISO }, status: 'ملغي' }).catch(() => 0),
-        db.groupByShared('orders', 'status', { filters: { createdAt: { gte: startISO } } }).catch(() => []),
-        db.groupByShared('orders', 'orderType', { agg: 'sum', field: 'total', filters: { createdAt: { gte: startISO }, status: { ne: 'ملغي' } } }).catch(() => []),
-      ])
+      const fetchFn =
+        typeof db?.selectShared === 'function'
+          ? db.selectShared.bind(db)
+          : typeof db?.listShared === 'function'
+            ? db.listShared.bind(db)
+            : null
+
+      if (!fetchFn) {
+        setState({
+          loading: false,
+          error: '',
+          sales: 0,
+          count: 0,
+          cancelled: 0,
+          byStatus: [],
+          byType: [],
+        })
+        return
+      }
+
+      const rawRows = await fetchFn('orders', { order: '-createdAt', limit: 200 }).catch(() => [])
+      const rows = (Array.isArray(rawRows) ? rawRows : [])
+        .map((r) => (r && typeof r === 'object' && r.data && typeof r.data === 'object' ? { ...r.data, ...r } : r))
+        .filter(isKhayalaEraOrder)
+        .filter((o) => {
+          const ts = o?.createdAt ? Date.parse(o.createdAt) : NaN
+          return Number.isFinite(ts) && ts >= startMs
+        })
+
+      let count = 0
+      let sales = 0
+      let cancelled = 0
+      const statusMap = new Map()
+      const typeMap = new Map()
+
+      for (const o of rows) {
+        count += 1
+        const st = String(o?.status || 'جديد').trim()
+        statusMap.set(st, (statusMap.get(st) || 0) + 1)
+
+        const isCancelled = st.includes('ملغي') || st.includes('إلغاء') || st.includes('الغاء') || st.toLowerCase().includes('cancel')
+        const amount = Number(o?.total ?? o?.totalAmount) || 0
+
+        if (isCancelled) {
+          cancelled += 1
+        } else {
+          sales += amount
+          const tKey = String(o?.orderType || o?.type || 'delivery').trim()
+          const prevType = typeMap.get(tKey) || { key: tKey, value: 0, count: 0 }
+          typeMap.set(tKey, {
+            key: tKey,
+            value: prevType.value + amount,
+            count: prevType.count + 1,
+          })
+        }
+      }
+
       setState({
         loading: false,
         error: '',
-        count: Number(count) || 0,
-        sales: Number(sales) || 0,
-        cancelled: Number(cancelled) || 0,
-        byStatus: byStatus || [],
-        byType: byType || [],
+        count,
+        sales,
+        cancelled,
+        byStatus: Array.from(statusMap.entries()).map(([key, c]) => ({ key, count: c })),
+        byType: Array.from(typeMap.values()),
       })
     } catch {
       setState((s) => ({ ...s, loading: false, error: 'تعذر تحميل الملخص الآن' }))
     }
   }, [range])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    load()
+  }, [load])
 
   const avg = state.count > 0 ? state.sales / state.count : 0
   const typeRows = (state.byType || []).map((g) => ({
@@ -52,9 +141,11 @@ export default function SummaryTab() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 flex-wrap">
+        <span className="text-[12px] font-extrabold text-white/75 ml-1">ملخص {BRAND.shortName}:</span>
         {[{ k: 'today', l: 'اليوم' }, { k: 'week', l: 'آخر 7 أيام' }].map((r) => (
           <button
+            type="button"
             key={r.k}
             onClick={() => setRange(r.k)}
             className={`rounded-full border px-3 py-1.5 text-[11.5px] font-bold ${
@@ -64,12 +155,21 @@ export default function SummaryTab() {
             {r.l}
           </button>
         ))}
-        <button onClick={load} className="mr-auto text-white/40 hover:text-primary p-1.5" aria-label="تحديث">
+        <button
+          type="button"
+          onClick={load}
+          className="mr-auto text-white/40 hover:text-primary p-1.5"
+          aria-label="تحديث"
+        >
           {state.loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
         </button>
       </div>
 
-      {state.error && <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-200">{state.error}</div>}
+      {state.error && (
+        <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-200">
+          {state.error}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         {[
@@ -135,7 +235,10 @@ export default function SummaryTab() {
           {state.byStatus.map((g) => {
             const meta = statusMeta(g.key)
             return (
-              <span key={g.key} className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${meta.chip}`}>
+              <span
+                key={g.key}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${meta.chip}`}
+              >
                 <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} /> {g.key}: {g.count}
               </span>
             )
