@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Lock, ShieldCheck, ArrowRight, LogOut, LayoutGrid, Inbox,
@@ -14,9 +14,11 @@ import ImagesTab from '../components/admin/ImagesTab'
 import VideosTab from '../components/admin/VideosTab'
 import { useSettings } from '../hooks/useSite'
 import { useCart } from '../hooks/useCart'
+import { BRAND } from '../constants'
 
 const ADMIN_PASSCODE = import.meta.env.VITE_ADMIN_PASSCODE || '12345'
-const SESSION_KEY = 'template_admin_unlocked_v1'
+const SESSION_KEY = 'khayala_admin_unlocked_v1'
+const LEGACY_SESSION_KEY = 'template_admin_unlocked_v1'
 
 const TABS = [
   { key: 'orders', label: 'الطلبات', icon: Inbox },
@@ -28,6 +30,30 @@ const TABS = [
   { key: 'offers', label: 'العروض والخصومات', icon: Tag },
   { key: 'summary', label: 'الملخص اليومي', icon: PieChart },
 ]
+
+function isLegacyBrandValue(val) {
+  const clean = String(val || '').trim().toLowerCase()
+  if (!clean) return false
+  return clean.includes('فخامة') || clean.includes('فخامه') || clean.includes('fakhama') || clean.includes('alfakhamah')
+}
+
+function sanitizeSettingsForKhayala(rawSettings) {
+  const s = rawSettings && typeof rawSettings === 'object' ? rawSettings : {}
+  const next = { ...s }
+  if (!next.restaurantName || isLegacyBrandValue(next.restaurantName)) {
+    next.restaurantName = BRAND.name
+  }
+  if (!next.brandName || isLegacyBrandValue(next.brandName)) {
+    next.brandName = BRAND.shortName
+  }
+  if (!next.siteName || isLegacyBrandValue(next.siteName)) {
+    next.siteName = BRAND.name
+  }
+  if (next.logo && isLegacyBrandValue(next.logo)) {
+    next.logo = BRAND.logo || ''
+  }
+  return next
+}
 
 function Gate({ onUnlock }) {
   const [code, setCode] = useState('')
@@ -54,9 +80,9 @@ function Gate({ onUnlock }) {
         <div className="mx-auto h-14 w-14 grid place-items-center rounded-full bg-slate-100 border border-slate-200 text-slate-900">
           <Lock size={24} />
         </div>
-        <h1 className="font-display gold-text text-2xl mt-3">لوحة التحكم</h1>
-        <p className="text-[12px] text-slate-500 mt-1.5 leading-relaxed">
-          أدخل كلمة المرور الخاصة بالإدارة للوصول إلى الطلبات والعناصر والإعدادات.
+        <h1 className="font-display gold-text text-2xl mt-3">لوحة تحكم {BRAND.shortName}</h1>
+        <p className="text-[12px] text-slate-600 mt-1.5 leading-relaxed">
+          أدخل كلمة المرور الخاصة بإدارة {BRAND.name} للوصول إلى الطلبات والعناصر والإعدادات.
         </p>
 
         <form onSubmit={submit} className="mt-4 space-y-2">
@@ -77,7 +103,7 @@ function Gate({ onUnlock }) {
           </button>
         </form>
 
-        <Link to="/" className="inline-flex items-center gap-1 text-[12px] text-slate-500 mt-4 hover:text-slate-900">
+        <Link to="/" className="inline-flex items-center gap-1 text-[12px] text-slate-600 mt-4 hover:text-slate-900">
           <ArrowRight size={13} /> الرجوع إلى الرئيسية
         </Link>
       </div>
@@ -87,9 +113,15 @@ function Gate({ onUnlock }) {
 
 export default function Admin() {
   const { settings } = useSettings()
+  const cleanSettings = useMemo(() => sanitizeSettingsForKhayala(settings), [settings])
   useCart()
   const [unlocked, setUnlocked] = useState(() => {
-    try { return sessionStorage.getItem(SESSION_KEY) === '1' } catch { return false }
+    try {
+      sessionStorage.removeItem(LEGACY_SESSION_KEY)
+      return sessionStorage.getItem(SESSION_KEY) === '1'
+    } catch {
+      return false
+    }
   })
   const [tab, setTab] = useState('orders')
   const [refreshKey, setRefreshKey] = useState(0)
@@ -114,8 +146,8 @@ export default function Admin() {
             <ShieldCheck size={18} />
           </span>
           <div className="min-w-0">
-            <h1 className="font-display gold-text text-xl leading-tight truncate">لوحة التحكم</h1>
-            <p className="text-[10.5px] text-slate-500 truncate">إدارة الطلبات والعناصر والإعدادات • مزامنة البيانات المشتركة</p>
+            <h1 className="font-display gold-text text-xl leading-tight truncate">لوحة تحكم {BRAND.name}</h1>
+            <p className="text-[10.5px] text-slate-600 truncate">إدارة الطلبات والعناصر والإعدادات • {BRAND.shortName}</p>
           </div>
         </div>
 
@@ -149,7 +181,7 @@ export default function Admin() {
               className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-bold whitespace-nowrap transition-colors ${
                 tab === key
                   ? 'border-slate-900 bg-slate-900 text-white'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:text-slate-900'
               }`}
             >
               <Icon size={13} /> {label}
@@ -160,7 +192,7 @@ export default function Admin() {
 
       {/* منطقة محتوى التبويب بعرض كامل */}
       <div className="w-full">
-        {tab === 'orders' && <OrdersTab settings={settings} />}
+        {tab === 'orders' && <OrdersTab settings={cleanSettings} />}
         {tab === 'bookings' && <BookingsTab />}
         {tab === 'menu' && <MenuTab />}
         {tab === 'images' && <ImagesTab />}
@@ -171,4 +203,4 @@ export default function Admin() {
       </div>
     </div>
   )
-        }
+}
