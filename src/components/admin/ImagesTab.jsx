@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Check, Image as ImageIcon, Sparkles, UtensilsCrossed, Loader2, LayoutGrid, Frame, RotateCcw, ArrowDown } from 'lucide-react'
 import { useLiveShared } from '../../lib/useLive'
 import { useSettings } from '../../hooks/useSite'
-import { db } from '../../lib/db'
-import { CATEGORIES, customLogo } from '../../constants'
+import { BRAND, CATEGORIES, customLogo } from '../../constants'
 import ImagePicker from '../ImagePicker'
 import LogoMark from '../LogoMark'
 
@@ -61,6 +60,18 @@ const KHAYALA_BASE_ITEMS = [
   { id: 'drink-almara-yogurt', category: 'drinks', name: 'زبادي المراعي', sort: 7, available: true, image: '' },
   { id: 'drink-water', category: 'drinks', name: 'ماء', sort: 8, available: true, image: '' },
 ]
+
+function isStaleLegacyImageUrl(url) {
+  const clean = String(url || '').trim().toLowerCase()
+  if (!clean) return false
+  return clean.includes('fakhama') || clean.includes('alfakhamah') || clean.includes('bay-alfakhamah')
+}
+
+function sanitizeImageUrl(url) {
+  const clean = typeof url === 'string' ? url.trim() : ''
+  if (!clean || isStaleLegacyImageUrl(clean)) return ''
+  return clean
+}
 
 function readLocalList(key) {
   try {
@@ -131,16 +142,27 @@ export default function ImagesTab() {
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
-  const mergedSettings = useMemo(() => ({
-    ...(settings || {}),
-    ...localSettings,
-    categoryImages: {
+  const mergedSettings = useMemo(() => {
+    const rawCats = {
       ...((settings && settings.categoryImages) || {}),
       ...((localSettings && localSettings.categoryImages) || {}),
-    },
-  }), [settings, localSettings])
+    }
+    const cleanCats = {}
+    for (const [k, v] of Object.entries(rawCats)) {
+      const cleanUrl = sanitizeImageUrl(v)
+      if (cleanUrl) cleanCats[k] = cleanUrl
+    }
 
-  const logoUrl = customLogo(mergedSettings)
+    return {
+      ...(settings || {}),
+      ...localSettings,
+      logo: sanitizeImageUrl(localSettings?.logo ?? settings?.logo),
+      coverImage: sanitizeImageUrl(localSettings?.coverImage ?? settings?.coverImage),
+      categoryImages: cleanCats,
+    }
+  }, [settings, localSettings])
+
+  const logoUrl = sanitizeImageUrl(customLogo(mergedSettings))
   const coverDarkValue = coverDark ?? Number(mergedSettings?.coverOpacity ?? 32)
   const coverPosition = mergedSettings?.coverPosition || 'center'
   const coverGradient = mergedSettings?.coverGradient !== false
@@ -149,12 +171,13 @@ export default function ImagesTab() {
     const remoteList = Array.isArray(bannersData) ? bannersData.filter(Boolean) : []
     const map = new Map()
     for (const r of remoteList) {
-      if (r?.id) map.set(String(r.id), r)
+      if (r?.id) map.set(String(r.id), { ...r, image: sanitizeImageUrl(r.image) })
     }
     for (const loc of localBanners) {
       if (loc?.id) {
         const prev = map.get(String(loc.id))
-        map.set(String(loc.id), prev ? { ...prev, ...loc } : loc)
+        const cleanLocImg = sanitizeImageUrl(loc.image) || sanitizeImageUrl(prev?.image)
+        map.set(String(loc.id), prev ? { ...prev, ...loc, image: cleanLocImg } : { ...loc, image: cleanLocImg })
       }
     }
     return Array.from(map.values()).sort((a, b) => (Number(a.sort) || 0) - (Number(b.sort) || 0))
@@ -177,7 +200,10 @@ export default function ImagesTab() {
       const key = String(baseItem.id).trim()
       const rem = remoteById.get(key)
       const loc = localById.get(key)
-      const resolvedImage = String(loc?.image || rem?.image || baseItem.image || '').trim()
+      const resolvedImage =
+        sanitizeImageUrl(loc?.image) ||
+        sanitizeImageUrl(rem?.image) ||
+        sanitizeImageUrl(baseItem.image)
       return {
         ...baseItem,
         image: resolvedImage,
@@ -200,90 +226,78 @@ export default function ImagesTab() {
   const saveSetting = async (field, value, key) => {
     setErr('')
     setSaving(key)
-    const nextLocal = writeLocalSettingsPatch({ [field]: value })
-    setLocalSettings(nextLocal)
     try {
-      await db.updateShared('settings', 'site', { [field]: value })
-    } catch {
-      // تم الحفظ محلياً حتى لو السيرفر السحابي غير متاح
+      const nextLocal = writeLocalSettingsPatch({ [field]: value })
+      setLocalSettings(nextLocal)
+      flash('تم حفظ الإعدادات محليًا للخيالة')
     } finally {
       setSaving('')
-      flash('تم حفظ الإعدادات')
     }
   }
 
   const saveSettingsImage = async (field, url, key) => {
     setErr('')
     setSaving(key)
-    const clean = String(url || '').trim()
-    const nextLocal = writeLocalSettingsPatch({ [field]: clean })
-    setLocalSettings(nextLocal)
     try {
-      await db.updateShared('settings', 'site', { [field]: clean })
-    } catch {
-      // تم الحفظ محلياً
+      const clean = sanitizeImageUrl(url)
+      const nextLocal = writeLocalSettingsPatch({ [field]: clean })
+      setLocalSettings(nextLocal)
+      flash('تم تحديث الصورة محليًا للخيالة')
     } finally {
       setSaving('')
-      flash('تم تحديث الصورة')
     }
   }
 
   const saveCategoryImage = async (key, url) => {
     setErr('')
     setSaving(`cat-${key}`)
-    const nextCats = { ...(mergedSettings?.categoryImages || {}) }
-    const clean = String(url || '').trim()
-    if (clean) nextCats[key] = clean
-    else delete nextCats[key]
-
-    const nextLocal = writeLocalSettingsPatch({ categoryImages: nextCats })
-    setLocalSettings(nextLocal)
     try {
-      await db.updateShared('settings', 'site', { categoryImages: nextCats })
-    } catch {
-      // تم الحفظ محلياً
+      const nextCats = { ...(mergedSettings?.categoryImages || {}) }
+      const clean = sanitizeImageUrl(url)
+      if (clean) nextCats[key] = clean
+      else delete nextCats[key]
+
+      const nextLocal = writeLocalSettingsPatch({ categoryImages: nextCats })
+      setLocalSettings(nextLocal)
+      flash('تم تحديث صورة القسم محليًا للخيالة')
     } finally {
       setSaving('')
-      flash('تم تحديث صورة القسم')
     }
   }
 
   const saveImage = async (coll, id, url, key) => {
     setErr('')
     setSaving(key)
-    const clean = String(url || '').trim()
-
-    if (coll === 'banners') {
-      const target = banners.find((b) => String(b.id) === String(id))
-      if (target) {
-        const updated = { ...target, image: clean }
-        const exists = localBanners.some((x) => String(x.id) === String(id))
-        const nextList = exists
-          ? localBanners.map((x) => (String(x.id) === String(id) ? updated : x))
-          : [...localBanners, updated]
-        writeLocalList(LOCAL_BANNERS_KEY, nextList)
-        setLocalBanners(nextList)
-      }
-    } else if (coll === 'menu') {
-      const target = mergedMenu.find((m) => String(m.id) === String(id))
-      if (target) {
-        const updated = { ...target, image: clean }
-        const exists = localMenu.some((x) => String(x.id) === String(id))
-        const nextList = exists
-          ? localMenu.map((x) => (String(x.id) === String(id) ? updated : x))
-          : [...localMenu, updated]
-        writeLocalList(LOCAL_MENU_KEY, nextList)
-        setLocalMenu(nextList)
-      }
-    }
-
     try {
-      await db.updateShared(coll, id, { image: clean })
-    } catch {
-      // تم الحفظ محلياً
+      const clean = sanitizeImageUrl(url)
+
+      if (coll === 'banners') {
+        const target = banners.find((b) => String(b.id) === String(id))
+        if (target) {
+          const updated = { ...target, image: clean }
+          const exists = localBanners.some((x) => String(x.id) === String(id))
+          const nextList = exists
+            ? localBanners.map((x) => (String(x.id) === String(id) ? updated : x))
+            : [...localBanners, updated]
+          writeLocalList(LOCAL_BANNERS_KEY, nextList)
+          setLocalBanners(nextList)
+        }
+      } else if (coll === 'menu') {
+        const target = mergedMenu.find((m) => String(m.id) === String(id))
+        if (target) {
+          const updated = { ...target, image: clean }
+          const exists = localMenu.some((x) => String(x.id) === String(id))
+          const nextList = exists
+            ? localMenu.map((x) => (String(x.id) === String(id) ? updated : x))
+            : [...localMenu, updated]
+          writeLocalList(LOCAL_MENU_KEY, nextList)
+          setLocalMenu(nextList)
+        }
+      }
+
+      flash('تم تحديث الصورة محليًا للخيالة')
     } finally {
       setSaving('')
-      flash('تم تحديث الصورة')
     }
   }
 
@@ -295,14 +309,14 @@ export default function ImagesTab() {
       <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11.5px] font-medium text-slate-700 leading-relaxed flex items-start gap-1.5 shadow-2xs">
         <ImageIcon size={14} className="text-slate-800 mt-[2px] shrink-0" />
         <span>
-          ارفع الصور من معرض جهازك أو من الكاميرا مباشرة، أو الصق رابط صورة — التغييرات تُحفظ وتظهر فورًا.
+          ارفع الصور من معرض جهازك أو من الكاميرا مباشرة، أو الصق رابط صورة — التغييرات تُحفظ وتظهر فورًا دون المساس بقاعدة البيانات.
         </span>
       </div>
 
       {/* الشعار */}
       <div className="panel p-3 bg-white border border-slate-200">
         <div className="text-[12.5px] font-extrabold text-slate-900 mb-2 flex items-center gap-1.5">
-          <Sparkles size={14} className="text-amber-600" /> شعار الخيالة
+          <Sparkles size={14} className="text-amber-600" /> شعار {BRAND.shortName}
           {saving === 'logo' && <Loader2 size={12} className="animate-spin text-slate-800" />}
         </div>
         <div className="flex items-center gap-3">
@@ -509,4 +523,4 @@ export default function ImagesTab() {
       ))}
     </div>
   )
-              }
+      }
