@@ -6,21 +6,17 @@ import { db } from '../../lib/db'
 import { CATEGORIES, money } from '../../constants'
 import ImagePicker from '../ImagePicker'
 
-const LOCAL_MENU_KEY = 'fakhama_local_menu_v1'
-const DELETED_MENU_KEY = 'fakhama_deleted_menu_v1'
-const LOCAL_EXTRAS_KEY = 'fakhama_side_extras_v1'
-const DELETED_EXTRAS_KEY = 'fakhama_deleted_side_extras_v1'
-const BEST_SELLER_BADGE = 'الأكثر مبيعا 🔥'
+const LOCAL_MENU_KEY = 'khayala_local_menu_v1'
+const DELETED_MENU_KEY = 'khayala_deleted_menu_v1'
+const LOCAL_EXTRAS_KEY = 'khayala_side_extras_v1'
+const DELETED_EXTRAS_KEY = 'khayala_deleted_side_extras_v1'
+const BEST_SELLER_BADGE = 'الأكثر مبيعاً 🔥'
 
 const INITIAL_SIDE_EXTRAS = [
-  { id: 'kashna-onion', name: 'كشنة بصل', label: 'كشنة بصل', price: 3, promoTag: 'مناسبة للولائم', image: '', sort: 1, available: true },
-  { id: 'daqqah-hot', name: 'دقة / صوص حار', label: 'دقة / صوص حار', price: 3, promoTag: 'مناسبة للولائم', image: '', sort: 2, available: true },
-  { id: 'salad-spicy', name: 'سلطة حار', label: 'سلطة حار', price: 4, promoTag: 'مناسبة للولائم', image: '', sort: 3, available: true },
-  { id: 'cucumber-yogurt', name: 'خيار باللبن', label: 'خيار باللبن', price: 5, promoTag: 'مناسبة للولائم', image: '', sort: 4, available: true },
-  { id: 'edam-sm', name: 'إيدام – صغير', label: 'إيدام – صغير', price: 4, promoTag: '', image: '', sort: 5, available: true },
-  { id: 'edam-lg', name: 'إيدام – كبير', label: 'إيدام – كبير', price: 6, promoTag: 'مناسبة للولائم', image: '', sort: 6, available: true },
-  { id: 'dessert-sm', name: 'حلى صغير', label: 'حلى صغير', price: 3, promoTag: '', image: '', sort: 7, available: true },
-  { id: 'dessert-lg', name: 'حلى كبير', label: 'حلى كبير', price: 6, promoTag: 'مناسبة للولائم', image: '', sort: 8, available: true },
+  { id: 'extra-tahini', name: 'طحينة', label: 'طحينة', price: 0, promoTag: '', image: '', sort: 1, available: true },
+  { id: 'extra-garlic', name: 'ثومية', label: 'ثومية', price: 0, promoTag: '', image: '', sort: 2, available: true },
+  { id: 'extra-salad', name: 'سلطة خضراء / حارة', label: 'سلطة خضراء / حارة', price: 0, promoTag: '', image: '', sort: 3, available: true },
+  { id: 'extra-dakkous', name: 'دقوس', label: 'دقوس', price: 0, promoTag: '', image: '', sort: 4, available: true },
 ]
 
 function readList(key) {
@@ -105,7 +101,7 @@ function emptyExtra() {
     name: '',
     label: '',
     price: '',
-    promoTag: 'مناسبة للولائم',
+    promoTag: '',
     image: '',
     sort: 99,
     available: true,
@@ -255,7 +251,7 @@ export default function MenuTab() {
     const cleanImage = String(editingExtra.image || '').trim()
 
     if (cleanImage.startsWith('blob:')) {
-      return setErr('الرابط مؤقت من المتصفح، استخدم رابط صورة مباشر https://')
+      return setErr('الرابط مؤقت من المتصفح، استخدم رابط صورة مباشر أو ارفع صورة ثابتة')
     }
 
     const payload = {
@@ -295,7 +291,7 @@ export default function MenuTab() {
 
       await loadSideExtras()
       setEditingExtra(null)
-      setMsg('تم حفظ الإضافة الجانبية وتثبيتها على السيرفر لجميع العملاء بنجاح ✓')
+      setMsg('تم حفظ الإضافة الجانبية وتثبيتها على السيرفر لجميع الأجهزة بنجاح ✓')
       setTimeout(() => setMsg(''), 4000)
     } catch (e) {
       setWarn(
@@ -376,6 +372,11 @@ export default function MenuTab() {
     setWarn('')
     if (!editing.name.trim()) return setErr('اكتب اسم الصنف')
 
+    const cleanImage = String(editing.image || '').trim()
+    if (cleanImage.startsWith('blob:')) {
+      return setErr('الرابط مؤقت من المتصفح، اختر صورة ليتم رفعها أو استخدم رابط صورة ثابت')
+    }
+
     let options = (editing.options || [])
       .filter((o) => String(o.label).trim())
       .map((o) => ({
@@ -397,8 +398,8 @@ export default function MenuTab() {
     const bestSeller = Boolean(editing.bestSeller)
     const rawBadge = String(editing.badge || '').trim()
     const resolvedBadge = bestSeller
-      ? (rawBadge || BEST_SELLER_BADGE)
-      : (rawBadge.includes('الأكثر مبيع') ? '' : rawBadge)
+      ? BEST_SELLER_BADGE
+      : (rawBadge.includes('الأكثر مبيع') || rawBadge.includes('الأفضل مبيع') ? '' : rawBadge)
 
     const itemId = String(editing.id || `item_${Date.now().toString(36)}`).trim()
     const payload = {
@@ -409,7 +410,7 @@ export default function MenuTab() {
       priceOnRequest: !!editing.priceOnRequest,
       available: editing.available !== false,
       bestSeller,
-      image: String(editing.image || '').trim(),
+      image: cleanImage,
       imageSize: editing.imageSize || 'normal',
       badge: resolvedBadge,
       sort: Number(editing.sort) || 0,
@@ -450,7 +451,7 @@ export default function MenuTab() {
 
       setEditing(null)
       if (syncedRemote) {
-        setMsg('تم حفظ الصنف وتثبيته على السيرفر بنجاح ✓')
+        setMsg('تم حفظ الصنف وتثبيته على السيرفر لجميع الأجهزة بنجاح ✓')
         setTimeout(() => setMsg(''), 3000)
       }
     } finally {
@@ -520,7 +521,7 @@ export default function MenuTab() {
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
-        <div className="text-[13px] font-bold text-white/70">إدارة المنيو</div>
+        <div className="text-[13px] font-bold text-white/70">إدارة منيو الخيالة</div>
         <button
           type="button"
           onClick={() => { setErr(''); setWarn(''); setEditing(emptyItem('chicken')) }}
@@ -705,13 +706,13 @@ export default function MenuTab() {
                 label="صورة الإضافة الجانبية"
                 value={editingExtra.image || ''}
                 onChange={(url) => setEditingExtra((prev) => (prev ? { ...prev, image: url } : prev))}
-                hint="ارفع صورة ثابتة وواضحة للإضافة الجانبية."
+                hint="ارفع صورة واضحة وثابتة للإضافة الجانبية."
               />
               <input
                 className="field"
                 value={editingExtra.name || ''}
                 onChange={(e) => setEditingExtra({ ...editingExtra, name: e.target.value })}
-                placeholder="اسم الإضافة (مثال: سلطة حار، خيار باللبن، كشنة بصل)"
+                placeholder="اسم الإضافة (مثال: طحينة، ثومية، دقوس)"
               />
               <input
                 className="field"
@@ -724,7 +725,7 @@ export default function MenuTab() {
                 className="field"
                 value={editingExtra.promoTag || ''}
                 onChange={(e) => setEditingExtra({ ...editingExtra, promoTag: e.target.value })}
-                placeholder="عبارة تسويقية (اختياري) — مثل: مناسبة للولائم"
+                placeholder="عبارة تسويقية (اختياري)"
               />
               <input
                 className="field"
@@ -773,7 +774,7 @@ export default function MenuTab() {
                 label="صورة الصنف"
                 value={editing.image || ''}
                 onChange={(url) => setEditing((prev) => (prev ? { ...prev, image: url } : prev))}
-                hint="ارفع صورة للصنف من جهازك، أو اتركها فارغة لتظهر صورة القسم العامة."
+                hint="ارفع صورة للصنف ليتم حفظها وظهورها على جميع الأجهزة."
               />
               <SizePicker
                 value={editing.imageSize}
@@ -794,7 +795,7 @@ export default function MenuTab() {
               <div className="flex items-center justify-between rounded-xl border border-primary/25 bg-primary/[0.05] px-3 py-2">
                 <div>
                   <span className="text-[12px] font-bold text-primary">🔥 الأكثر مبيعاً</span>
-                  <div className="text-[10px] text-white/40">يُظهر شارة «الأكثر مبيعا 🔥» على الصنف في المنيو</div>
+                  <div className="text-[10px] text-white/40">يُظهر شارة «الأكثر مبيعاً 🔥» على الصنف في المنيو</div>
                 </div>
                 <Toggle
                   on={!!editing.bestSeller}
@@ -802,8 +803,8 @@ export default function MenuTab() {
                     const nextBest = !editing.bestSeller
                     const currentBadge = String(editing.badge || '').trim()
                     const nextBadge = nextBest
-                      ? (currentBadge || BEST_SELLER_BADGE)
-                      : (currentBadge.includes('الأكثر مبيع') ? '' : currentBadge)
+                      ? BEST_SELLER_BADGE
+                      : (currentBadge.includes('الأكثر مبيع') || currentBadge.includes('الأفضل مبيع') ? '' : currentBadge)
                     setEditing({ ...editing, bestSeller: nextBest, badge: nextBadge })
                   }}
                 />
@@ -812,7 +813,7 @@ export default function MenuTab() {
               <div className="flex items-center justify-between rounded-xl border border-white/10 px-3 py-2">
                 <div>
                   <span className="text-[12px] font-bold text-white/70">السعر عند التأكيد</span>
-                  <div className="text-[10px] text-white/35">للأصناف التي يحدد سعرها عند التواصل (مثل بعض العصائر)</div>
+                  <div className="text-[10px] text-white/35">للأصناف التي يحدد سعرها عند التواصل</div>
                 </div>
                 <Toggle on={!!editing.priceOnRequest} onChange={() => setEditing({ ...editing, priceOnRequest: !editing.priceOnRequest })} />
               </div>
@@ -919,4 +920,4 @@ export default function MenuTab() {
       )}
     </div>
   )
-      }
+  }
