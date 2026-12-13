@@ -2,14 +2,31 @@ import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Plus, Pencil, Trash2, X, Loader2, Check, Tag, Sparkles } from 'lucide-react'
 import { useBanners, useCoupons } from '../../hooks/useSite'
-import { db } from '../../lib/db'
-import { money } from '../../constants'
+import { BRAND, money } from '../../constants'
 import ImagePicker from '../ImagePicker'
 
 const LOCAL_BANNERS_KEY = 'khayala_local_banners_v1'
 const DELETED_BANNERS_KEY = 'khayala_deleted_banners_v1'
 const LOCAL_COUPONS_KEY = 'khayala_local_coupons_v1'
 const DELETED_COUPONS_KEY = 'khayala_deleted_coupons_v1'
+
+function isStaleLegacyValue(val) {
+  const clean = String(val || '').trim().toLowerCase()
+  if (!clean) return false
+  return (
+    clean.includes('فخامة') ||
+    clean.includes('فخامه') ||
+    clean.includes('fakhama') ||
+    clean.includes('alfakhamah') ||
+    clean.includes('bay-alfakhamah')
+  )
+}
+
+function sanitizeImageUrl(url) {
+  const clean = typeof url === 'string' ? url.trim() : ''
+  if (!clean || isStaleLegacyValue(clean)) return ''
+  return clean
+}
 
 function readLocalList(key) {
   try {
@@ -98,14 +115,15 @@ export default function OffersTab() {
     const map = new Map()
     for (const r of sourceList) {
       if (r?.id != null && !deletedSet.has(String(r.id))) {
-        map.set(String(r.id), r)
+        map.set(String(r.id), { ...r, image: sanitizeImageUrl(r.image) })
       }
     }
     for (const loc of localBanners) {
       if (loc?.id != null && !deletedSet.has(String(loc.id))) {
         const key = String(loc.id)
         const prev = map.get(key)
-        map.set(key, prev ? { ...prev, ...loc } : loc)
+        const cleanLocImg = sanitizeImageUrl(loc.image) || sanitizeImageUrl(prev?.image)
+        map.set(key, prev ? { ...prev, ...loc, image: cleanLocImg } : { ...loc, image: cleanLocImg })
       }
     }
     return Array.from(map.values()).sort((a, b) => (Number(a.sort) || 0) - (Number(b.sort) || 0))
@@ -116,12 +134,12 @@ export default function OffersTab() {
     const deletedSet = new Set(deletedCouponIds.map(String))
     const map = new Map()
     for (const r of sourceList) {
-      if (r?.id != null && !deletedSet.has(String(r.id))) {
+      if (r?.id != null && !deletedSet.has(String(r.id)) && !isStaleLegacyValue(r.code) && !isStaleLegacyValue(r.id)) {
         map.set(String(r.id), r)
       }
     }
     for (const loc of localCoupons) {
-      if (loc?.id != null && !deletedSet.has(String(loc.id))) {
+      if (loc?.id != null && !deletedSet.has(String(loc.id)) && !isStaleLegacyValue(loc.code)) {
         const key = String(loc.id)
         const prev = map.get(key)
         map.set(key, prev ? { ...prev, ...loc } : loc)
@@ -139,10 +157,11 @@ export default function OffersTab() {
     try {
       if (kind === 'banner') {
         const bannerId = draft.id || `banner_${Date.now().toString(36)}`
-        const cleanImg = String(draft.image || '').trim()
-        if (cleanImg.startsWith('blob:')) {
+        const rawImg = String(draft.image || '').trim()
+        if (rawImg.startsWith('blob:')) {
           throw new Error('الرابط مؤقت (blob:) — انتظر اكتمال رفع الصورة أو استخدم رابطاً دائماً')
         }
+        const cleanImg = sanitizeImageUrl(rawImg)
 
         const payload = {
           id: bannerId,
@@ -167,24 +186,20 @@ export default function OffersTab() {
         const nextDeleted = deletedBannerIds.filter((x) => String(x) !== String(bannerId))
         writeLocalList(DELETED_BANNERS_KEY, nextDeleted)
         setDeletedBannerIds(nextDeleted)
-
-        try {
-          if (draft.id) await db.updateShared('banners', draft.id, payload)
-          else await db.insertShared('banners', payload, bannerId, { visibleTo: 'public' })
-        } catch (dbErr) {
-          throw new Error(`تم الحفظ على جهازك فقط، لكن تعذر التحديث للعملاء: ${dbErr?.message || 'تحقق من الاتصال أو الصلاحيات'}`)
-        }
       } else {
         const couponId = draft.id || `coupon_${Date.now().toString(36)}`
+        const cleanCode = String(draft.code || '').trim().toUpperCase()
+        if (!cleanCode) throw new Error('اكتب كود الخصم')
+        if (isStaleLegacyValue(cleanCode)) throw new Error('اكتب كود خصم خاص بالخيالة مثل KHAYALA10')
+
         const payload = {
           id: couponId,
-          code: String(draft.code || '').trim().toUpperCase(),
+          code: cleanCode,
           type: draft.type || 'percent',
           value: Number(draft.value) || 0,
           desc: String(draft.desc || '').trim(),
           active: draft.active !== false,
         }
-        if (!payload.code) throw new Error('اكتب كود الخصم')
 
         const exists = localCoupons.some((x) => String(x.id) === String(couponId))
         const updated = exists
@@ -196,16 +211,9 @@ export default function OffersTab() {
         const nextDeleted = deletedCouponIds.filter((x) => String(x) !== String(couponId))
         writeLocalList(DELETED_COUPONS_KEY, nextDeleted)
         setDeletedCouponIds(nextDeleted)
-
-        try {
-          if (draft.id) await db.updateShared('coupons', draft.id, payload)
-          else await db.insertShared('coupons', payload, couponId, { visibleTo: 'public' })
-        } catch (dbErr) {
-          throw new Error(`تم الحفظ على جهازك فقط، لكن تعذر التحديث للعملاء: ${dbErr?.message || 'تحقق من الاتصال أو الصلاحيات'}`)
-        }
       }
       setDraft(null)
-      flash('تم الحفظ ونشر التحديث للعملاء')
+      flash(`تم الحفظ في واجهة ${BRAND.shortName} دون المساس بقاعدة البيانات`)
     } catch (e) {
       setErr(e?.message || 'تعذر الحفظ')
     } finally {
@@ -234,13 +242,7 @@ export default function OffersTab() {
       writeLocalList(DELETED_COUPONS_KEY, nextDeleted)
       setDeletedCouponIds(nextDeleted)
     }
-
-    try {
-      await db.deleteShared(coll, row.id)
-      flash('تم الحذف من التطبيق للعملاء')
-    } catch (dbErr) {
-      setErr(`تم الحذف من جهازك فقط، لكن تعذر الحذف من السيرفر: ${dbErr?.message || 'تحقق من الصلاحيات'}`)
-    }
+    flash('تم الحذف من واجهة الخيالة')
   }
 
   const shell = document.getElementById('app-shell') || document.body
@@ -262,7 +264,7 @@ export default function OffersTab() {
       <div className="panel p-3.5 bg-white border border-slate-200 shadow-2xs">
         <div className="flex items-center justify-between mb-3">
           <div className="text-[13px] font-extrabold text-slate-900 flex items-center gap-1.5">
-            <Sparkles size={15} className="text-amber-600" /> شرائح العروض والباقات
+            <Sparkles size={15} className="text-amber-600" /> شرائح العروض والباقات — {BRAND.shortName}
           </div>
           <button
             type="button"
@@ -278,37 +280,40 @@ export default function OffersTab() {
         </div>
 
         <div className="space-y-2">
-          {banners.map((b) => (
-            <div key={b.id} className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-              <div className="h-10 w-16 shrink-0 rounded-lg overflow-hidden border border-slate-200 bg-white grid place-items-center">
-                {b.image
-                  ? <img src={b.image} alt="" className="h-full w-full object-cover" />
-                  : <span className="text-[10px] font-bold text-slate-400">بدون صورة</span>}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className={`text-[12.5px] font-extrabold truncate ${b.active === false ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
-                  {b.title}
+          {banners.map((b) => {
+            const img = sanitizeImageUrl(b.image)
+            return (
+              <div key={b.id} className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                <div className="h-10 w-16 shrink-0 rounded-lg overflow-hidden border border-slate-200 bg-white grid place-items-center">
+                  {img
+                    ? <img src={img} alt="" className="h-full w-full object-cover" />
+                    : <span className="text-[10px] font-bold text-slate-400">بدون صورة</span>}
                 </div>
-                <div className="text-[11px] text-slate-600 truncate">{b.subtitle}</div>
+                <div className="flex-1 min-w-0">
+                  <div className={`text-[12.5px] font-extrabold truncate ${b.active === false ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
+                    {b.title}
+                  </div>
+                  <div className="text-[11px] text-slate-600 truncate">{b.subtitle}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setKind('banner'); setErr(''); setDraft({ ...b, image: img }) }}
+                  className="rounded-lg border border-slate-200 bg-white text-slate-700 hover:text-slate-900 hover:border-slate-300 p-1.5"
+                  aria-label="تعديل"
+                >
+                  <Pencil size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => remove('banners', b, b.title)}
+                  className="rounded-lg border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 p-1.5"
+                  aria-label="حذف"
+                >
+                  <Trash2 size={14} />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => { setKind('banner'); setErr(''); setDraft({ ...b }) }}
-                className="rounded-lg border border-slate-200 bg-white text-slate-700 hover:text-slate-900 hover:border-slate-300 p-1.5"
-                aria-label="تعديل"
-              >
-                <Pencil size={14} />
-              </button>
-              <button
-                type="button"
-                onClick={() => remove('banners', b, b.title)}
-                className="rounded-lg border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 p-1.5"
-                aria-label="حذف"
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          ))}
+            )
+          })}
           {!banners.length && (
             <div className="text-[12px] font-semibold text-slate-500 py-2 text-center">
               لا توجد شرائح عروض حالياً.
@@ -321,7 +326,7 @@ export default function OffersTab() {
       <div className="panel p-3.5 bg-white border border-slate-200 shadow-2xs">
         <div className="flex items-center justify-between mb-3">
           <div className="text-[13px] font-extrabold text-slate-900 flex items-center gap-1.5">
-            <Tag size={15} className="text-amber-600" /> أكواد الخصم
+            <Tag size={15} className="text-amber-600" /> أكواد الخصم — {BRAND.shortName}
           </div>
           <button
             type="button"
@@ -556,4 +561,4 @@ export default function OffersTab() {
       )}
     </div>
   )
-  }
+}
