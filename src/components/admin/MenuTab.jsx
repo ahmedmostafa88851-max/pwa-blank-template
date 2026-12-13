@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Plus, Pencil, Trash2, X, Loader2, Check } from 'lucide-react'
 import { useMenu } from '../../hooks/useSite'
 import { BRAND, CATEGORIES, money } from '../../constants'
+import { buildMirroredMenu } from '../../../data/khayalaMenu'
 import ImagePicker from '../ImagePicker'
 
 const LOCAL_MENU_KEY = 'khayala_local_menu_v1'
@@ -135,26 +136,9 @@ export default function MenuTab() {
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
+  // مطابقة كاملة مع منيو الصفحة الرئيسية عبر buildMirroredMenu
   const mergedItems = useMemo(() => {
-    const remoteList = Array.isArray(baseMenu) ? baseMenu.filter(Boolean) : []
-    const deletedSet = new Set(deletedIds.map(String))
-    const map = new Map()
-
-    for (const r of remoteList) {
-      if (r?.id != null && !deletedSet.has(String(r.id))) {
-        const cleanImg = sanitizeImageUrl(r.image)
-        map.set(String(r.id), { ...r, image: cleanImg })
-      }
-    }
-    for (const loc of localItems) {
-      if (loc?.id != null && !deletedSet.has(String(loc.id))) {
-        const key = String(loc.id)
-        const prev = map.get(key)
-        const resolvedImg = sanitizeImageUrl(loc.image) || sanitizeImageUrl(prev?.image)
-        map.set(key, prev ? { ...prev, ...loc, image: resolvedImg } : { ...loc, image: resolvedImg })
-      }
-    }
-    return Array.from(map.values())
+    return buildMirroredMenu(baseMenu, localItems, deletedIds)
   }, [baseMenu, localItems, deletedIds])
 
   const grouped = useMemo(() => {
@@ -162,7 +146,12 @@ export default function MenuTab() {
       ...c,
       items: mergedItems
         .filter((r) => r.category === c.key)
-        .sort((a, b) => (Number(a.sort) || 0) - (Number(b.sort) || 0)),
+        .sort((a, b) => {
+          const sa = Number(a.sort) || 0
+          const sb = Number(b.sort) || 0
+          if (sa !== sb) return sa - sb
+          return (a._baseOrder ?? 0) - (b._baseOrder ?? 0)
+        }),
     }))
   }, [mergedItems])
 
@@ -231,7 +220,7 @@ export default function MenuTab() {
       setDeletedIds(nextDeleted)
 
       setEditing(null)
-      setMsg('تم حفظ الصنف في واجهة الخيالة دون المساس بقاعدة البيانات ✓')
+      setMsg('تم حفظ الصنف ومطابقته مع منيو الصفحة الرئيسية ✓')
       setTimeout(() => setMsg(''), 3000)
     } catch {
       setErr('تعذر حفظ الصنف محليًا.')
@@ -530,4 +519,4 @@ export default function MenuTab() {
       )}
     </div>
   )
-              }
+                                               }
