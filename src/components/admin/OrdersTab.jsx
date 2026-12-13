@@ -1,7 +1,7 @@
 // OrdersTab.jsx
 import { useMemo, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
-import { Phone, MessageCircle, MapPin, ChevronDown, RefreshCw, Loader2, Inbox } from 'lucide-react'
+import { Phone, MessageCircle, MapPin, ChevronDown, RefreshCw, Loader2, Inbox, Archive } from 'lucide-react'
 import { useLiveShared } from '../../lib/useLive'
 import { db } from '../../lib/db'
 import { share } from '../../lib/share'
@@ -12,6 +12,9 @@ import {
 
 const DELIVERY_SUPABASE_URL = 'https://hgvdfxwryrgiltjeojiw.supabase.co'
 const DELIVERY_SUPABASE_KEY = 'sb_publishable_22uvtFKPYNze_6kRmn-ilg_CL5FlJt8'
+
+// عتبة بداية عرض طلبات الخيالة الجديدة (تقدر تغيّر التاريخ ده لأي وقت تحبه)
+const NEW_ERA_TIMESTAMP = Date.parse('2026-12-01T00:00:00Z')
 
 const deliverySupabase = createClient(DELIVERY_SUPABASE_URL, DELIVERY_SUPABASE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -100,6 +103,12 @@ function orderKey(o) {
 function orderTimestamp(o) {
   const t = o?.createdAt ? Date.parse(o.createdAt) : NaN
   return Number.isFinite(t) ? t : 0
+}
+
+function isLegacyOrder(o) {
+  const ts = orderTimestamp(o)
+  if (!ts) return true
+  return ts < NEW_ERA_TIMESTAMP
 }
 
 function toIntl(phone) {
@@ -212,6 +221,7 @@ export default function OrdersTab({ settings }) {
   const { data, loading, refetch } = useLiveShared('orders', { order: '-createdAt', limit: 100 })
   const [statusOverrides, setStatusOverrides] = useState({})
   const [filter, setFilter] = useState('الكل')
+  const [showArchive, setShowArchive] = useState(false)
   const [expanded, setExpanded] = useState({})
   const [busyId, setBusyId] = useState('')
   const [err, setErr] = useState('')
@@ -239,16 +249,21 @@ export default function OrdersTab({ settings }) {
       .sort((a, b) => orderTimestamp(b) - orderTimestamp(a))
   }, [data, statusOverrides])
 
+  const visiblePool = useMemo(() => {
+    if (showArchive) return allOrders
+    return allOrders.filter((o) => !isLegacyOrder(o))
+  }, [allOrders, showArchive])
+
   const orders = useMemo(() => {
-    return filter === 'الكل' ? allOrders : allOrders.filter((o) => o.status === filter)
-  }, [allOrders, filter])
+    return filter === 'الكل' ? visiblePool : visiblePool.filter((o) => o.status === filter)
+  }, [visiblePool, filter])
 
   const counts = useMemo(() => {
-    return allOrders.reduce((acc, o) => {
+    return visiblePool.reduce((acc, o) => {
       acc[o.status] = (acc[o.status] || 0) + 1
       return acc
     }, {})
-  }, [allOrders])
+  }, [visiblePool])
 
   const changeStatus = async (orderObj, status) => {
     const rowKey = orderKey(orderObj)
@@ -285,16 +300,32 @@ export default function OrdersTab({ settings }) {
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-2 mb-2.5">
-        <div className="text-[13px] font-extrabold text-slate-900">الطلبات المباشرة</div>
-        <button
-          type="button"
-          onClick={() => typeof refetch === 'function' && refetch()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:text-slate-900"
-        >
-          {loading ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
-          تحديث لحظي
-        </button>
+      <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+        <div className="text-[13px] font-extrabold text-slate-900">
+          الطلبات المباشرة {showArchive ? '(شاملة الأرشيف القديم)' : '(طلبات الخيالة الجديدة)'}
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowArchive((v) => !v)}
+            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+              showArchive
+                ? 'border-slate-900 bg-slate-900 text-white'
+                : 'border-slate-200 bg-white text-slate-700 hover:text-slate-900'
+            }`}
+          >
+            <Archive size={12} />
+            {showArchive ? 'إخفاء القديم' : 'الأرشيف القديم'}
+          </button>
+          <button
+            type="button"
+            onClick={() => typeof refetch === 'function' && refetch()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:text-slate-900"
+          >
+            {loading ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
+            تحديث لحظي
+          </button>
+        </div>
       </div>
 
       {err && (
@@ -327,7 +358,9 @@ export default function OrdersTab({ settings }) {
       {!loading && !orders.length && (
         <div className="panel p-8 text-center mt-1 bg-white border border-slate-200">
           <Inbox className="mx-auto text-slate-500" size={30} />
-          <p className="text-[12.5px] font-bold text-slate-600 mt-2">لا توجد طلبات في هذه الحالة الآن.</p>
+          <p className="text-[12.5px] font-bold text-slate-600 mt-2">
+            لا توجد طلبات في هذه الحالة الآن.
+          </p>
         </div>
       )}
 
@@ -460,4 +493,4 @@ export default function OrdersTab({ settings }) {
       </div>
     </div>
   )
-                    }
+}
