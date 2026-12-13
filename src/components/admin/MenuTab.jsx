@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Plus, Pencil, Trash2, X, Loader2, Check, Utensils } from 'lucide-react'
 import { useMenu } from '../../hooks/useSite'
 import { db } from '../../lib/db'
-import { CATEGORIES, money } from '../../constants'
+import { BRAND, CATEGORIES, money } from '../../constants'
 import ImagePicker from '../ImagePicker'
 
 const LOCAL_MENU_KEY = 'khayala_local_menu_v1'
@@ -18,6 +18,18 @@ const INITIAL_SIDE_EXTRAS = [
   { id: 'extra-salad', name: 'سلطة خضراء / حارة', label: 'سلطة خضراء / حارة', price: 0, promoTag: '', image: '', sort: 3, available: true },
   { id: 'extra-dakkous', name: 'دقوس', label: 'دقوس', price: 0, promoTag: '', image: '', sort: 4, available: true },
 ]
+
+function isStaleLegacyImageUrl(url) {
+  const clean = String(url || '').trim().toLowerCase()
+  if (!clean) return false
+  return clean.includes('fakhama') || clean.includes('alfakhamah') || clean.includes('bay-alfakhamah')
+}
+
+function sanitizeImageUrl(url) {
+  const clean = typeof url === 'string' ? url.trim() : ''
+  if (!clean || isStaleLegacyImageUrl(clean)) return ''
+  return clean
+}
 
 function readList(key) {
   try {
@@ -49,7 +61,7 @@ function extractExtraImage(row) {
     row.data?.imageUrl ||
     row.data?.url ||
     ''
-  return typeof raw === 'string' ? raw.trim() : ''
+  return sanitizeImageUrl(raw)
 }
 
 function normalizeExtraRow(row) {
@@ -164,7 +176,7 @@ function Toggle({ on, onChange }) {
 }
 
 export default function MenuTab() {
-  const { menu: baseMenu, loading, refetch } = useMenu()
+  const { menu: baseMenu, loading } = useMenu()
   const [localItems, setLocalItems] = useState(() => readList(LOCAL_MENU_KEY))
   const [deletedIds, setDeletedIds] = useState(() => readList(DELETED_MENU_KEY).map(String))
   const [remoteExtras, setRemoteExtras] = useState([])
@@ -248,7 +260,7 @@ export default function MenuTab() {
     }
 
     const extraId = String(editingExtra.id || `extra_${Date.now().toString(36)}`).trim()
-    const cleanImage = String(editingExtra.image || '').trim()
+    const cleanImage = sanitizeImageUrl(editingExtra.image)
 
     if (cleanImage.startsWith('blob:')) {
       return setErr('الرابط مؤقت من المتصفح، استخدم رابط صورة مباشر أو ارفع صورة ثابتة')
@@ -281,25 +293,11 @@ export default function MenuTab() {
       writeList(DELETED_EXTRAS_KEY, nextDeleted)
       setDeletedExtraIds(nextDeleted)
 
-      if (remoteExtras.length === 0 && typeof db?.insertManyShared === 'function') {
-        await db.insertManyShared('side_extras', updated)
-      } else if (typeof db?.upsertShared === 'function') {
-        await db.upsertShared('side_extras', payload, extraId)
-      } else if (typeof db?.insertShared === 'function') {
-        await db.insertShared('side_extras', payload, extraId)
-      }
-
-      await loadSideExtras()
       setEditingExtra(null)
-      setMsg('تم حفظ الإضافة الجانبية وتثبيتها على السيرفر لجميع الأجهزة بنجاح ✓')
-      setTimeout(() => setMsg(''), 4000)
-    } catch (e) {
-      setWarn(
-        e?.message
-          ? `تم الحفظ على جهازك، وحدث تنبيه من السيرفر: ${e.message}`
-          : 'تم الحفظ على جهازك، لكن تعذر تأكيد الحفظ على السيرفر.',
-      )
-      setEditingExtra(null)
+      setMsg('تم حفظ الإضافة الجانبية في واجهة الخيالة دون المساس بقاعدة البيانات ✓')
+      setTimeout(() => setMsg(''), 3500)
+    } catch {
+      setErr('تعذر حفظ الإضافة الجانبية محليًا.')
     } finally {
       setSavingExtra(false)
     }
@@ -319,21 +317,6 @@ export default function MenuTab() {
     const nextDeleted = Array.from(new Set([...deletedExtraIds, idStr]))
     writeList(DELETED_EXTRAS_KEY, nextDeleted)
     setDeletedExtraIds(nextDeleted)
-
-    try {
-      if (remoteExtras.length === 0 && typeof db?.insertManyShared === 'function') {
-        await db.insertManyShared('side_extras', filteredLocal)
-      } else if (typeof db?.deleteShared === 'function') {
-        await db.deleteShared('side_extras', extra.id)
-      }
-      await loadSideExtras()
-    } catch (e) {
-      setWarn(
-        e?.message
-          ? `تم الحذف محليًا، لكن تعذر حذفه من السيرفر: ${e.message}`
-          : 'تم الحذف محليًا، لكن تعذر حذفه من السيرفر.',
-      )
-    }
   }
 
   const mergedItems = useMemo(() => {
@@ -343,15 +326,16 @@ export default function MenuTab() {
 
     for (const r of remoteList) {
       if (r?.id != null && !deletedSet.has(String(r.id))) {
-        map.set(String(r.id), r)
+        const cleanImg = sanitizeImageUrl(r.image)
+        map.set(String(r.id), { ...r, image: cleanImg })
       }
     }
     for (const loc of localItems) {
       if (loc?.id != null && !deletedSet.has(String(loc.id))) {
         const key = String(loc.id)
         const prev = map.get(key)
-        const resolvedImg = String(loc.image || '').trim() || String(prev?.image || '').trim()
-        map.set(key, prev ? { ...prev, ...loc, image: resolvedImg } : loc)
+        const resolvedImg = sanitizeImageUrl(loc.image) || sanitizeImageUrl(prev?.image)
+        map.set(key, prev ? { ...prev, ...loc, image: resolvedImg } : { ...loc, image: resolvedImg })
       }
     }
     return Array.from(map.values())
@@ -372,7 +356,7 @@ export default function MenuTab() {
     setWarn('')
     if (!editing.name.trim()) return setErr('اكتب اسم الصنف')
 
-    const cleanImage = String(editing.image || '').trim()
+    const cleanImage = sanitizeImageUrl(editing.image)
     if (cleanImage.startsWith('blob:')) {
       return setErr('الرابط مؤقت من المتصفح، اختر صورة ليتم رفعها أو استخدم رابط صورة ثابت')
     }
@@ -430,30 +414,11 @@ export default function MenuTab() {
       writeList(DELETED_MENU_KEY, nextDeleted)
       setDeletedIds(nextDeleted)
 
-      let syncedRemote = false
-      try {
-        if (typeof db?.upsertShared === 'function') {
-          await db.upsertShared('menu', payload, itemId)
-        } else {
-          await db.insertShared('menu', payload, itemId)
-        }
-        syncedRemote = true
-        if (typeof refetch === 'function') {
-          await refetch()
-        }
-      } catch (e) {
-        setWarn(
-          e?.message
-            ? `تم حفظ الصنف محليًا، لكن تعذر تثبيته على السيرفر: ${e.message}`
-            : 'تم حفظ الصنف محليًا، لكن تعذر تثبيته على السيرفر.',
-        )
-      }
-
       setEditing(null)
-      if (syncedRemote) {
-        setMsg('تم حفظ الصنف وتثبيته على السيرفر لجميع الأجهزة بنجاح ✓')
-        setTimeout(() => setMsg(''), 3000)
-      }
+      setMsg('تم حفظ الصنف في واجهة الخيالة دون المساس بقاعدة البيانات ✓')
+      setTimeout(() => setMsg(''), 3000)
+    } catch {
+      setErr('تعذر حفظ الصنف محليًا.')
     } finally {
       setSaving(false)
     }
@@ -463,30 +428,13 @@ export default function MenuTab() {
     setErr('')
     setWarn('')
     const nextAvail = item.available === false
-    const updatedItem = { ...item, available: nextAvail }
+    const updatedItem = { ...item, available: nextAvail, image: sanitizeImageUrl(item.image) }
     const exists = localItems.some((x) => String(x.id) === String(item.id))
     const next = exists
       ? localItems.map((x) => (String(x.id) === String(item.id) ? updatedItem : x))
       : [...localItems, updatedItem]
     writeList(LOCAL_MENU_KEY, next)
     setLocalItems(next)
-
-    try {
-      if (typeof db?.upsertShared === 'function') {
-        await db.upsertShared('menu', updatedItem, String(item.id))
-      } else {
-        await db.updateShared('menu', item.id, { available: nextAvail })
-      }
-      if (typeof refetch === 'function') {
-        await refetch()
-      }
-    } catch (e) {
-      setWarn(
-        e?.message
-          ? `تم تحديث التوفر محليًا، لكن تعذر تثبيته على السيرفر: ${e.message}`
-          : 'تم تحديث التوفر محليًا، لكن تعذر تثبيته على السيرفر.',
-      )
-    }
   }
 
   const removeItem = async (item) => {
@@ -501,19 +449,6 @@ export default function MenuTab() {
     const nextDeleted = Array.from(new Set([...deletedIds, idStr]))
     writeList(DELETED_MENU_KEY, nextDeleted)
     setDeletedIds(nextDeleted)
-
-    try {
-      await db.deleteShared('menu', item.id)
-      if (typeof refetch === 'function') {
-        await refetch()
-      }
-    } catch (e) {
-      setWarn(
-        e?.message
-          ? `تم الحذف محليًا، لكن تعذر حذفه من السيرفر: ${e.message}`
-          : 'تم الحذف محليًا، لكن تعذر حذفه من السيرفر.',
-      )
-    }
   }
 
   const shell = document.getElementById('app-shell') || document.body
@@ -521,7 +456,7 @@ export default function MenuTab() {
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
-        <div className="text-[13px] font-bold text-white/70">إدارة منيو الخيالة</div>
+        <div className="text-[13px] font-bold text-white/70">إدارة منيو {BRAND.shortName}</div>
         <button
           type="button"
           onClick={() => { setErr(''); setWarn(''); setEditing(emptyItem('chicken')) }}
@@ -558,11 +493,12 @@ export default function MenuTab() {
           {mergedExtras.map((ex) => {
             const title = ex.name || ex.label || 'إضافة'
             const promo = String(ex.promoTag || '').trim()
+            const img = sanitizeImageUrl(ex.image)
             return (
               <div key={ex.id} className="flex items-center gap-2 rounded-xl border border-white/8 bg-white/[0.02] px-2.5 py-2">
                 <div className="h-9 w-9 shrink-0 rounded-lg overflow-hidden border border-white/10 bg-[#0b0b0e] grid place-items-center">
-                  {ex.image
-                    ? <img src={ex.image} alt="" className="h-full w-full object-cover" />
+                  {img
+                    ? <img src={img} alt="" className="h-full w-full object-cover" />
                     : <span className="text-[9px] text-white/25">بدون</span>}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -584,7 +520,7 @@ export default function MenuTab() {
                       name: title,
                       price: ex.price ?? '',
                       promoTag: promo,
-                      image: ex.image || '',
+                      image: img,
                       sort: ex.sort ?? 99,
                     })
                   }}
@@ -630,11 +566,12 @@ export default function MenuTab() {
             <div className="space-y-1">
               {c.items.map((item) => {
                 const best = isItemBestSeller(item)
+                const img = sanitizeImageUrl(item.image)
                 return (
                   <div key={item.id} className="flex items-center gap-2 rounded-xl border border-white/8 bg-white/[0.02] px-2.5 py-2">
                     <div className="h-9 w-9 shrink-0 rounded-lg overflow-hidden border border-white/10 bg-[#0b0b0e] grid place-items-center">
-                      {item.image
-                        ? <img src={item.image} alt="" className="h-full w-full object-cover" />
+                      {img
+                        ? <img src={img} alt="" className="h-full w-full object-cover" />
                         : <span className="text-[9px] text-white/25">بدون</span>}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -659,6 +596,7 @@ export default function MenuTab() {
                         setWarn('')
                         setEditing({
                           ...item,
+                          image: img,
                           bestSeller: isItemBestSeller(item),
                           imageSize: item.imageSize || 'normal',
                           options: (item.options || []).map((o) => ({ ...o })),
