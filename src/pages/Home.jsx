@@ -188,18 +188,16 @@ export default function Home() {
 
   const effectiveMenu = useMemo(() => {
     const liveById = new Map()
-    const liveByName = new Map()
 
     if (Array.isArray(liveMenu)) {
       for (const item of liveMenu) {
-        if (!item) continue
-        if (item.id) liveById.set(String(item.id).trim(), item)
-        if (item.name) liveByName.set(String(item.name).trim(), item)
+        if (!item || !item.id) continue
+        liveById.set(String(item.id).trim(), item)
       }
     }
 
     return KHAYALA_MENU.map((baseItem) => {
-      const matched = liveById.get(String(baseItem.id)) || liveByName.get(baseItem.name)
+      const matched = liveById.get(String(baseItem.id))
       const uploadedImg = String(matched?.image || '').trim()
       return {
         ...baseItem,
@@ -620,4 +618,4 @@ export default function Home() {
       </footer>
     </div>
   )
-                               }
+                                    }
