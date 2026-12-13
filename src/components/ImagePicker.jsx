@@ -130,7 +130,7 @@ export default function ImagePicker({ value, onChange, label, hint, square = fal
     try {
       const { blob, name, contentType } = await prepare(file)
 
-      // 1) المحاولة الأساسية المباشرة على Supabase Storage bucket: menu-images
+      // 1) الرفع المباشر على Supabase Storage bucket: menu-images
       try {
         const publicUrl = await uploadToSupabaseBucket(blob, name, contentType)
         if (publicUrl) {
@@ -156,7 +156,7 @@ export default function ImagePicker({ value, onChange, label, hint, square = fal
         // تجاهل والانتقال للتنبيه
       }
 
-      setErr('تعذر رفع الصورة كرابط دائم على السيرفر. جرّب مرة أخرى أو الصق رابط صورة مباشر (https://...).')
+      setErr('تعذر رفع الصورة على التخزين السحابي. تأكد من صلاحيات Bucket (menu-images) أو الصق رابط صورة مباشر (https://...).')
     } catch (e2) {
       setErr(e2?.say || 'تعذر تجهيز الصورة، جرّب صورة أخرى أو أدخل رابطًا مباشرًا')
     } finally {
@@ -270,4 +270,4 @@ export default function ImagePicker({ value, onChange, label, hint, square = fal
       {err && <p className="mt-1.5 text-[10.5px] text-rose-300">{err}</p>}
     </div>
   )
-}
+      }
