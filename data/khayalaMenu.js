@@ -1,15 +1,40 @@
 // data/khayalaMenu.js
 const LOCAL_MENU_KEY = 'khayala_local_menu_v1'
 const DELETED_MENU_KEY = 'khayala_deleted_menu_v1'
+const SUPPORTED_IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'webp']
+
+export function getImageCandidates(rawPath = '') {
+  const clean = String(rawPath || '').trim()
+  if (!clean) return []
+  if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('data:')) {
+    return [clean]
+  }
+
+  const normalized = clean.startsWith('/') ? clean : `/${clean}`
+  const match = normalized.match(/^(.*)\.(png|jpg|jpeg|webp|gif)$/i)
+  const baseWithoutExt = match ? match[1] : normalized
+  const currentExt = match ? match[2].toLowerCase() : null
+
+  const orderedExts = currentExt
+    ? [currentExt, ...SUPPORTED_IMAGE_EXTS.filter((ext) => ext !== currentExt)]
+    : SUPPORTED_IMAGE_EXTS
+
+  return orderedExts.map((ext) => `${baseWithoutExt}.${ext}`)
+}
+
+export function resolveKhayalaImage(rawPath = '') {
+  const candidates = getImageCandidates(rawPath)
+  return candidates[0] || ''
+}
 
 export const KHAYALA_BASE_MENU = [
   // أولاً: قسم الدجاج (الأربعة الأكثر مبيعاً في أول المنيو)
-  { id: 'chicken-biryani', category: 'chicken', name: 'دجاج برياني', desc: 'الأكثر مبيعاً — دجاج متبل على الطريقة الهندية مع أرز بسمتي معطر.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 1, image: '/khayala/biryani.jpg' },
-  { id: 'chicken-dawood-basha', category: 'chicken', name: 'داود باشا بالدجاج', desc: 'الأكثر مبيعاً — قطع دجاج طرية مطهوة بصوص غني ومتبل.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 2, image: '/khayala/dawood.jpg' },
-  { id: 'chicken-curry', category: 'chicken', name: 'دجاج كاري', desc: 'الأكثر مبيعاً — دجاج بالكاري الغني بالتوابل الشرقية المتوازنة.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 3, image: '/khayala/curry.jpg' },
-  { id: 'indian-chicken-kofta', category: 'chicken', name: 'كفتة دجاج هندي', desc: 'الأكثر مبيعاً — كفتة دجاج متبلة بتوابل هندية في صوص ناعم.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 4, image: '/khayala/kofta.jpg' },
-  { id: 'chicken-charcoal', category: 'chicken', name: 'دجاج على الفحم', desc: '', badge: '', bestSeller: false, available: true, price: 0, options: [], sort: 5, image: '/khayala/faham.jpg' },
-  { id: 'chicken-mathbi', category: 'chicken', name: 'دجاج مظبي', desc: '', badge: '', bestSeller: false, available: true, price: 0, options: [], sort: 6, image: '/khayala/mazby.jpg' },
+  { id: 'chicken-biryani', category: 'chicken', name: 'دجاج برياني', desc: 'الأكثر مبيعاً — دجاج متبل على الطريقة الهندية مع أرز بسمتي معطر.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 1, image: '/khayala/biryani' },
+  { id: 'chicken-dawood-basha', category: 'chicken', name: 'داود باشا بالدجاج', desc: 'الأكثر مبيعاً — قطع دجاج طرية مطهوة بصوص غني ومتبل.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 2, image: '/khayala/dawood' },
+  { id: 'chicken-curry', category: 'chicken', name: 'دجاج كاري', desc: 'الأكثر مبيعاً — دجاج بالكاري الغني بالتوابل الشرقية المتوازنة.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 3, image: '/khayala/curry' },
+  { id: 'indian-chicken-kofta', category: 'chicken', name: 'كفتة دجاج هندي', desc: 'الأكثر مبيعاً — كفتة دجاج متبلة بتوابل هندية في صوص ناعم.', badge: 'الأكثر مبيعاً', bestSeller: true, available: true, price: 0, options: [], sort: 4, image: '/khayala/kofta' },
+  { id: 'chicken-charcoal', category: 'chicken', name: 'دجاج على الفحم', desc: '', badge: '', bestSeller: false, available: true, price: 0, options: [], sort: 5, image: '/khayala/faham' },
+  { id: 'chicken-mathbi', category: 'chicken', name: 'دجاج مظبي', desc: '', badge: '', bestSeller: false, available: true, price: 0, options: [], sort: 6, image: '/khayala/mazby' },
   { id: 'chicken-shawayah', category: 'chicken', name: 'دجاج شواية', desc: '', badge: '', bestSeller: false, available: true, price: 0, options: [], sort: 7, image: '' },
   { id: 'chicken-madghout', category: 'chicken', name: 'دجاج مضغوط', desc: '', badge: '', bestSeller: false, available: true, price: 0, options: [], sort: 8, image: '' },
 
@@ -66,7 +91,7 @@ export const KHAYALA_BASE_MENU = [
 
 function normalizeAnyImage(val) {
   if (!val || typeof val !== 'string') return ''
-  return val.trim()
+  return resolveKhayalaImage(val.trim())
 }
 
 function readLocalList(key) {
@@ -105,7 +130,7 @@ export function buildMirroredMenu(_liveMenu = [], customLocalList = null, custom
       ...baseItem,
       name: String(locRow?.name || baseItem.name).trim(),
       category: String(locRow?.category || baseItem.category).trim(),
-      image: locRow && 'image' in locRow ? normalizeAnyImage(locRow.image) : baseItem.image,
+      image: locRow && 'image' in locRow ? normalizeAnyImage(locRow.image) : normalizeAnyImage(baseItem.image),
       available: locRow ? locRow.available !== false : true,
       price: locRow && 'price' in locRow ? (Number(locRow.price) || 0) : baseItem.price,
       priceOnRequest: Boolean(locRow?.priceOnRequest),
@@ -140,4 +165,4 @@ export function buildMirroredMenu(_liveMenu = [], customLocalList = null, custom
   })
 
   return result
-                   } 
+   }
