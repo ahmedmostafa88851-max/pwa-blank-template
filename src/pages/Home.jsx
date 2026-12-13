@@ -7,7 +7,7 @@ import {
   ArrowUp, ChevronUp, Phone, MapPin, Briefcase, CreditCard, Search, X,
 } from 'lucide-react'
 import { BRAND, CATEGORIES, IMAGE_CREDITS, customLogo } from '../constants'
-import { useSettings } from '../hooks/useSite'
+import { useMenu, useSettings } from '../hooks/useSite'
 import { auth } from '../lib/auth'
 import PromoSlider from '../components/PromoSlider'
 import ItemCard from '../components/ItemCard'
@@ -31,10 +31,10 @@ const KHAYALA_BANNERS = []
 // منيو مطاعم ومطابخ الخيالة — مرتب حسب الأقسام والأصناف المطلوبة
 const KHAYALA_MENU = [
   // أولاً: قسم الدجاج (الأربعة الأكثر مبيعاً في أول المنيو)
-  { id: 'chicken-biryani', category: 'chicken', name: 'دجاج برياني', desc: 'الأكثر مبيعًا — دجاج متبل على الطريقة الهندية مع أرز بسمتي معطر.', badge: 'الأكثر مبيعًا', price: 0, sort: 1, image: '' },
-  { id: 'chicken-dawood-basha', category: 'chicken', name: 'داود باشا بالدجاج', desc: 'الأكثر مبيعًا — قطع دجاج طرية مطهوة بصوص غني ومتبل.', badge: 'الأكثر مبيعًا', price: 0, sort: 2, image: '' },
-  { id: 'chicken-curry', category: 'chicken', name: 'دجاج كاري', desc: 'الأكثر مبيعًا — دجاج بالكاري الغني بالتوابل الشرقية المتوازنة.', badge: 'الأكثر مبيعًا', price: 0, sort: 3, image: '' },
-  { id: 'indian-chicken-kofta', category: 'chicken', name: 'كفتة دجاج هندي', desc: 'الأكثر مبيعًا — كفتة دجاج متبلة بتوابل هندية في صوص ناعم.', badge: 'الأكثر مبيعًا', price: 0, sort: 4, image: '' },
+  { id: 'chicken-biryani', category: 'chicken', name: 'دجاج برياني', desc: 'الأكثر مبيعاً — دجاج متبل على الطريقة الهندية مع أرز بسمتي معطر.', badge: 'الأكثر مبيعاً', price: 0, sort: 1, image: '' },
+  { id: 'chicken-dawood-basha', category: 'chicken', name: 'داود باشا بالدجاج', desc: 'الأكثر مبيعاً — قطع دجاج طرية مطهوة بصوص غني ومتبل.', badge: 'الأكثر مبيعاً', price: 0, sort: 2, image: '' },
+  { id: 'chicken-curry', category: 'chicken', name: 'دجاج كاري', desc: 'الأكثر مبيعاً — دجاج بالكاري الغني بالتوابل الشرقية المتوازنة.', badge: 'الأكثر مبيعاً', price: 0, sort: 3, image: '' },
+  { id: 'indian-chicken-kofta', category: 'chicken', name: 'كفتة دجاج هندي', desc: 'الأكثر مبيعاً — كفتة دجاج متبلة بتوابل هندية في صوص ناعم.', badge: 'الأكثر مبيعاً', price: 0, sort: 4, image: '' },
   { id: 'chicken-charcoal', category: 'chicken', name: 'دجاج على الفحم', desc: '', badge: '', price: 0, sort: 5, image: '' },
   { id: 'chicken-mathbi', category: 'chicken', name: 'دجاج مظبي', desc: '', badge: '', price: 0, sort: 6, image: '' },
   { id: 'chicken-shawayah', category: 'chicken', name: 'دجاج شواية', desc: '', badge: '', price: 0, sort: 7, image: '' },
@@ -46,7 +46,7 @@ const KHAYALA_MENU = [
   // ثالثاً: قسم المشويات
   { id: 'grill-chicken-kebab', category: 'grills', name: 'كباب دجاج', desc: '', badge: '', price: 0, sort: 1, image: '' },
   { id: 'grill-meat-kebab', category: 'grills', name: 'كباب لحم', desc: '', badge: '', price: 0, sort: 2, image: '' },
-  { id: 'khayala-special-grills', category: 'grills', name: 'مشويات الخيالة المميزة', desc: '', badge: 'الأكثر مبيعًا', price: 0, sort: 3, image: '' },
+  { id: 'khayala-special-grills', category: 'grills', name: 'مشويات الخيالة المميزة', desc: '', badge: 'الأكثر مبيعاً', price: 0, sort: 3, image: '' },
 
   // رابعاً: قسم السلطات والمقبلات
   { id: 'salad-arabic', category: 'salads', name: 'سلطة عربي', desc: '', badge: '', price: 0, sort: 1, image: '' },
@@ -99,6 +99,7 @@ function normalizeAssetPath(val) {
 export default function Home() {
   const navigate = useNavigate()
   const { settings } = useSettings()
+  const { menu: liveMenu } = useMenu()
   const open = settings?.isOpen !== false
 
   const [isOwner, setIsOwner] = useState(() => {
@@ -185,12 +186,29 @@ export default function Home() {
     return () => window.removeEventListener('template-jump-cat', onJump)
   }, [scrollToCat])
 
+  const effectiveMenu = useMemo(() => {
+    const map = new Map()
+    for (const baseItem of KHAYALA_MENU) {
+      map.set(String(baseItem.id), { ...baseItem })
+    }
+    if (Array.isArray(liveMenu)) {
+      for (const item of liveMenu) {
+        if (!item) continue
+        const key = String(item.id || item.name || '').trim()
+        if (!key) continue
+        const existing = map.get(key)
+        map.set(key, existing ? { ...existing, ...item, image: item.image || existing.image || '' } : item)
+      }
+    }
+    return Array.from(map.values())
+  }, [liveMenu])
+
   const groupedCategories = useMemo(() => {
     return CATEGORIES.map((c) => ({
       ...c,
-      items: KHAYALA_MENU
-        .filter((m) => m.category === c.key)
-        .sort((a, b) => (a.sort || 0) - (b.sort || 0))
+      items: effectiveMenu
+        .filter((m) => m.category === c.key && m.available !== false)
+        .sort((a, b) => (Number(a.sort) || 0) - (Number(b.sort) || 0))
         .filter((m) => {
           if (!cleanQuery) return true
           const name = String(m?.name || '').toLowerCase()
@@ -199,7 +217,7 @@ export default function Home() {
           return name.includes(cleanQuery) || desc.includes(cleanQuery) || badge.includes(cleanQuery)
         }),
     }))
-  }, [cleanQuery])
+  }, [effectiveMenu, cleanQuery])
 
   const searchResultsCount = useMemo(() => {
     if (!cleanQuery) return null
@@ -596,4 +614,4 @@ export default function Home() {
       </footer>
     </div>
   )
-   }
+            }
