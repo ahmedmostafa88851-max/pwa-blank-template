@@ -22,6 +22,18 @@ const AdminPage = lazy(() => import('./pages/Admin'))
 
 const WHATSAPP_MARKETING_PHONE = ''
 
+function isStaleLegacyValue(val) {
+  const clean = String(val || '').trim().toLowerCase()
+  if (!clean) return false
+  return (
+    clean.includes('فخامة') ||
+    clean.includes('فخامه') ||
+    clean.includes('fakhama') ||
+    clean.includes('alfakhamah') ||
+    clean.includes('bay-alfakhamah')
+  )
+}
+
 function useIsAppOwner() {
   const [isOwner, setIsOwner] = useState(() => {
     try {
@@ -91,8 +103,13 @@ function SideNav({ isOwner }) {
     ...(isOwner ? [{ to: '/admin', label: 'لوحة التحكم', icon: ShieldCheck }] : []),
   ]
 
-  const addressText = BRAND.address || settings?.address || ''
-  const phonesList = PHONE_NUMBERS?.length ? PHONE_NUMBERS : (settings?.phones || [])
+  const rawAddr = String(BRAND.address || settings?.address || '').trim()
+  const addressText = isStaleLegacyValue(rawAddr) ? '' : rawAddr
+
+  const rawPhones = PHONE_NUMBERS?.length
+    ? PHONE_NUMBERS
+    : (Array.isArray(settings?.phones) ? settings.phones : [])
+  const phonesList = rawPhones.filter((p) => !isStaleLegacyValue(p))
 
   const goVideos = () => {
     if (pathname === '/') {
@@ -219,16 +236,22 @@ function SecretAdminTrigger() {
   return null
 }
 
+function DocumentTitleSync() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    document.documentElement.lang = 'ar'
+    document.documentElement.dir = 'rtl'
+    document.title = pathname.startsWith('/admin')
+      ? `لوحة تحكم ${BRAND.name}`
+      : BRAND.name
+  }, [pathname])
+  return null
+}
+
 function Shell() {
   const scrollRef = useRef(null)
   const navigate = useNavigate()
   const isOwner = useIsAppOwner()
-
-  useEffect(() => {
-    document.documentElement.lang = 'ar'
-    document.documentElement.dir = 'rtl'
-    document.title = BRAND.name
-  }, [])
 
   const handleStartMenu = () => {
     navigate('/')
@@ -240,7 +263,7 @@ function Shell() {
 
   const handleContactMarketing = () => {
     if (!WHATSAPP_MARKETING_PHONE) return
-    const text = encodeURIComponent('السلام عليكم، أرغب بالاستفسار عن الخدمات.')
+    const text = encodeURIComponent(`السلام عليكم، أرغب بالاستفسار عن خدمات ${BRAND.name}.`)
     window.open(`https://wa.me/${WHATSAPP_MARKETING_PHONE}?text=${text}`, '_blank', 'noopener,noreferrer')
   }
 
@@ -249,6 +272,7 @@ function Shell() {
       id="app-shell"
       className="min-h-dvh flex flex-col bg-slate-50 text-slate-900"
     >
+      <DocumentTitleSync />
       <SecretAdminTrigger />
       <WelcomeIntroModal
         onStartMenu={handleStartMenu}
