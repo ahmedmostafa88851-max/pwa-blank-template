@@ -15,7 +15,7 @@ import VideosTab from '../components/admin/VideosTab'
 import { useSettings } from '../hooks/useSite'
 import { useCart } from '../hooks/useCart'
 
-const ADMIN_PASSCODE = import.meta.env.VITE_ADMIN_PASSCODE || 'admin1234'
+const ADMIN_PASSCODE = import.meta.env.VITE_ADMIN_PASSCODE || '12345'
 const SESSION_KEY = 'template_admin_unlocked_v1'
 
 const TABS = [
@@ -68,7 +68,7 @@ function Gate({ onUnlock }) {
               setCode(e.target.value)
               if (err) setErr('')
             }}
-            placeholder="••••••••••••"
+            placeholder="•••••"
             autoFocus
           />
           {err && <p className="text-[11.5px] font-medium text-rose-600">{err}</p>}
@@ -171,4 +171,4 @@ export default function Admin() {
       </div>
     </div>
   )
-}
+        }
