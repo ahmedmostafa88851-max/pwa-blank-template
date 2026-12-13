@@ -102,6 +102,22 @@ function isStaleLegacyImage(url) {
   return clean.includes('fakhama') || clean.includes('alfakhamah') || clean.includes('bay-alfakhamah')
 }
 
+function readLocalKhayalaOverrides() {
+  try {
+    const raw = localStorage.getItem('khayala_local_menu_v1')
+    const arr = raw ? JSON.parse(raw) : []
+    const map = new Map()
+    if (Array.isArray(arr)) {
+      for (const row of arr) {
+        if (row && row.id != null) map.set(String(row.id).trim(), row)
+      }
+    }
+    return map
+  } catch {
+    return new Map()
+  }
+}
+
 export function resolveHomeMenu(liveMenu = []) {
   const liveById = new Map()
   if (Array.isArray(liveMenu)) {
@@ -111,23 +127,34 @@ export function resolveHomeMenu(liveMenu = []) {
     }
   }
 
+  const localOverrides = readLocalKhayalaOverrides()
+
   return KHAYALA_MENU.map((baseItem, index) => {
-    const matched = liveById.get(String(baseItem.id).trim())
-    const candidateImg = String(matched?.image || '').trim()
+    const idKey = String(baseItem.id).trim()
+    const matched = liveById.get(idKey)
+    const loc = localOverrides.get(idKey)
+
+    const candidateImg = String(loc?.image || matched?.image || '').trim()
     const uploadedImg = isStaleLegacyImage(candidateImg) ? '' : candidateImg
+
+    // الترتيب الأساسي من KHAYALA_MENU هو المرجع لضمان بقاء كفتة الدجاج الهندي رابعة ودجاج الفحم خامساً
     const baseSort = Number(baseItem.sort) || index + 1
-    const matchedSort = Number(matched?.sort)
+    const localSort = Number(loc?.sort)
 
     return {
       ...baseItem,
+      name: String(loc?.name || baseItem.name).trim(),
+      category: String(loc?.category || baseItem.category).trim(),
       image: uploadedImg || baseItem.image || '',
-      available: matched?.available !== false,
-      price: matched?.price ?? baseItem.price ?? 0,
-      options: Array.isArray(matched?.options) && matched.options.length ? matched.options : baseItem.options,
-      bestSeller: matched?.bestSeller ?? String(baseItem.badge || '').includes('الأكثر مبيع'),
-      badge: matched?.badge ?? baseItem.badge ?? '',
-      desc: matched?.desc ?? baseItem.desc ?? '',
-      sort: matchedSort > 0 ? matchedSort : baseSort,
+      available: loc ? loc.available !== false : true,
+      price: loc?.price ?? matched?.price ?? baseItem.price ?? 0,
+      options: Array.isArray(loc?.options) && loc.options.length
+        ? loc.options
+        : (Array.isArray(matched?.options) && matched.options.length ? matched.options : baseItem.options),
+      bestSeller: loc?.bestSeller ?? String(baseItem.badge || '').includes('الأكثر مبيع'),
+      badge: loc?.badge ?? baseItem.badge ?? '',
+      desc: loc?.desc ?? baseItem.desc ?? '',
+      sort: localSort > 0 ? localSort : baseSort,
       _baseOrder: index,
     }
   })
@@ -642,4 +669,4 @@ export default function Home() {
       </footer>
     </div>
   )
-        }
+  }
