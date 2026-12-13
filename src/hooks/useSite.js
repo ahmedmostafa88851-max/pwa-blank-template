@@ -47,14 +47,6 @@ function parseStorageArray(raw) {
   }
 }
 
-function readStorageArray(key) {
-  try {
-    return parseStorageArray(localStorage.getItem(key))
-  } catch {
-    return []
-  }
-}
-
 function useSyncedStorage(localKey, deletedKey) {
   const rawRef = useRef({
     local: null,
@@ -229,7 +221,6 @@ export function useSettings() {
     return {
       ...base,
       ...found,
-      // تثبيت هوية مطاعم ومطابخ الخيالة ومنع استبدالها ببيانات قديمة من المصدر الخارجي
       restaurantName: BRAND.name,
       brandName: BRAND.name,
       tagline: BRAND.tagline,
