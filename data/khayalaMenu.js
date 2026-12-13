@@ -113,18 +113,16 @@ export function buildMirroredMenu(liveMenu = [], customLocalList = null, customD
   }
 
   const baseIds = new Set(KHAYALA_BASE_MENU.map((x) => String(x.id).trim()))
-  const matchedLiveIds = new Set()
   const seenNames = new Set()
   const result = []
 
-  // 1) بناء أصناف الخيالة الأساسية مع دمج بياناتها القديمة إن وجدت بالمعرف أو الاسم
+  // أصناف الخيالة الأساسية فقط + دمج بياناتها المطابقة إن وجدت
   KHAYALA_BASE_MENU.forEach((baseItem, index) => {
     const idKey = String(baseItem.id).trim()
     if (deletedSet.has(idKey)) return
 
     const locRow = localById.get(idKey)
     const liveRow = liveById.get(idKey) || liveByName.get(normalizeNameKey(locRow?.name || baseItem.name))
-    if (liveRow?.id != null) matchedLiveIds.add(String(liveRow.id).trim())
 
     const finalName = String(locRow?.name || baseItem.name).trim()
     const finalCat = String(locRow?.category || baseItem.category).trim()
@@ -159,42 +157,10 @@ export function buildMirroredMenu(liveMenu = [], customLocalList = null, customD
     })
   })
 
-  // 2) ضم الأصناف القديمة القادمة من liveMenu التي لم تتطابق مع أصناف الخيالة الأساسية
-  liveArray.forEach((liveRow, idx) => {
-    if (!liveRow || typeof liveRow !== 'object') return
-    const liveId = liveRow.id != null ? String(liveRow.id).trim() : ''
-    if (!liveId || baseIds.has(liveId) || matchedLiveIds.has(liveId) || deletedSet.has(liveId)) return
-
-    const locRow = localById.get(liveId)
-    const finalName = String(locRow?.name || liveRow.name || '').trim()
-    if (!finalName) return
-
-    const nameKey = normalizeNameKey(finalName)
-    if (nameKey && seenNames.has(nameKey)) return
-    if (nameKey) seenNames.add(nameKey)
-
-    const resolvedImage =
-      normalizeAnyImage(locRow?.image) ||
-      normalizeAnyImage(liveRow?.image)
-
-    result.push({
-      ...liveRow,
-      ...(locRow || {}),
-      id: liveId,
-      name: finalName,
-      category: String(locRow?.category || liveRow.category || 'chicken').trim(),
-      image: resolvedImage,
-      available: locRow ? locRow.available !== false : liveRow.available !== false,
-      price: locRow?.price ?? liveRow?.price ?? 0,
-      sort: Number(locRow?.sort) || Number(liveRow?.sort) || 50 + idx,
-      _baseOrder: KHAYALA_BASE_MENU.length + idx,
-    })
-  })
-
-  // 3) ضم أي أصناف جديدة أضافها المستخدم محلياً من لوحة الإدارة
+  // الأصناف الجديدة التي يضيفها المستخدم يدوياً من لوحة الإدارة فقط
   localList.forEach((locRow, idx) => {
     const idKey = String(locRow?.id || '').trim()
-    if (!idKey || baseIds.has(idKey) || matchedLiveIds.has(idKey) || deletedSet.has(idKey)) return
+    if (!idKey || baseIds.has(idKey) || deletedSet.has(idKey)) return
     const finalName = String(locRow.name || '').trim()
     if (!finalName) return
 
@@ -210,9 +176,9 @@ export function buildMirroredMenu(liveMenu = [], customLocalList = null, customD
       image: normalizeAnyImage(locRow?.image),
       available: locRow.available !== false,
       sort: Number(locRow.sort) || 99 + idx,
-      _baseOrder: KHAYALA_BASE_MENU.length + liveArray.length + idx,
+      _baseOrder: KHAYALA_BASE_MENU.length + idx,
     })
   })
 
   return result
-   }
+}
