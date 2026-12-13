@@ -28,7 +28,7 @@ const KHAYALA_BANNERS = []
 const KHAYALA_MENU = [
   // أولاً: قسم الدجاج (الأربعة الأكثر مبيعاً في أول المنيو)
   { id: 'chicken-biryani', category: 'chicken', name: 'دجاج برياني', desc: 'الأكثر مبيعًا — دجاج متبل على الطريقة الهندية مع أرز بسمتي معطر.', badge: 'الأكثر مبيعًا', price: 0, sort: 1, image: '' },
-  { id: 'chicken-wadad-basha', category: 'chicken', name: 'وداد باشا بالدجاج', desc: 'الأكثر مبيعًا — قطع دجاج طرية مطهوة بصوص غني ومتبل.', badge: 'الأكثر مبيعًا', price: 0, sort: 2, image: '' },
+  { id: 'chicken-dawood-basha', category: 'chicken', name: 'داود باشا بالدجاج', desc: 'الأكثر مبيعًا — قطع دجاج طرية مطهوة بصوص غني ومتبل.', badge: 'الأكثر مبيعًا', price: 0, sort: 2, image: '' },
   { id: 'chicken-curry', category: 'chicken', name: 'دجاج كاري', desc: 'الأكثر مبيعًا — دجاج بالكاري الغني بالتوابل الشرقية المتوازنة.', badge: 'الأكثر مبيعًا', price: 0, sort: 3, image: '' },
   { id: 'indian-chicken-kofta', category: 'chicken', name: 'كفتة دجاج هندي', desc: 'الأكثر مبيعًا — كفتة دجاج متبلة بتوابل هندية في صوص ناعم.', badge: 'الأكثر مبيعًا', price: 0, sort: 4, image: '' },
   { id: 'chicken-charcoal', category: 'chicken', name: 'دجاج على الفحم', desc: '', badge: '', price: 0, sort: 5, image: '' },
@@ -595,4 +595,4 @@ export default function Home() {
       </footer>
     </div>
   )
-  }
+}
