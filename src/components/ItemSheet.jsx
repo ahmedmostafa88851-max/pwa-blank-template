@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { X, Plus, Minus, StickyNote, Sparkles, UtensilsCrossed } from 'lucide-react'
+import { X, Plus, Minus, StickyNote, Sparkles, UtensilsCrossed, Maximize2 } from 'lucide-react'
 import { BRAND, money } from '../constants'
 import { useCart } from '../hooks/useCart'
 import { useSettings } from '../hooks/useSite'
@@ -29,7 +29,7 @@ function normalizeText(val) {
 function sanitizePathOrUrl(raw) {
   let clean = normalizeText(raw)
   if (!clean) return ''
-  if (clean.startsWith('blob:')) return ''
+  if (clean.startsWith('blob:')) return clean
   if (/^(https?:\/\/|data:image\/)/i.test(clean)) return clean
   clean = clean.replace(/^\.\/+/, '').replace(/^public\/+/i, '')
   if (!clean.startsWith('/')) clean = `/${clean}`
@@ -39,7 +39,7 @@ function sanitizePathOrUrl(raw) {
 function isValidImageUrl(url) {
   const clean = normalizeText(url)
   if (!clean) return false
-  if (clean.startsWith('blob:')) return false
+  if (clean.startsWith('blob:')) return true
   return /^https?:\/\//i.test(clean) || clean.startsWith('/') || clean.startsWith('data:image/')
 }
 
@@ -308,6 +308,7 @@ export default function ItemSheet({ item, image, onClose }) {
   const [lastChoiceId, setLastChoiceId] = useState('')
   const [orderQty, setOrderQty] = useState(1)
   const [notes, setNotes] = useState('')
+  const [zoomOpen, setZoomOpen] = useState(false)
 
   useEffect(() => {
     if (!item) return
@@ -321,16 +322,20 @@ export default function ItemSheet({ item, image, onClose }) {
     setLastChoiceId('')
     setOrderQty(1)
     setNotes('')
+    setZoomOpen(false)
   }, [item?.id, sizeRows])
 
   useEffect(() => {
     if (!item) return
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose?.()
+      if (e.key === 'Escape') {
+        if (zoomOpen) setZoomOpen(false)
+        else onClose?.()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [item, onClose])
+  }, [item, onClose, zoomOpen])
 
   if (!item) return null
 
@@ -491,12 +496,24 @@ export default function ItemSheet({ item, image, onClose }) {
         {/* محتوى النافذة */}
         <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-3.5">
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <div className="relative h-44 sm:h-52 w-full bg-slate-100">
+            <div
+              onClick={() => setZoomOpen(true)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  setZoomOpen(true)
+                }
+              }}
+              aria-label="عرض الصورة كاملة"
+              className="relative w-full min-h-48 max-h-72 sm:max-h-80 bg-white flex items-center justify-center p-2 cursor-zoom-in"
+            >
               <SmartImage
                 src={mainImageSrc}
                 fallbackSrc={buildFallbackSvg(item.name)}
                 alt={item.name}
-                className="h-full w-full object-cover"
+                className="max-h-68 sm:max-h-76 w-auto max-w-full object-contain rounded-xl"
               />
               {item.badge && (
                 <span
@@ -505,6 +522,12 @@ export default function ItemSheet({ item, image, onClose }) {
                   {item.badge}
                 </span>
               )}
+              <span
+                className="pointer-events-none absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white/95 px-2.5 py-1 text-[10.5px] font-bold text-slate-800 shadow-xs"
+              >
+                <Maximize2 size={12} />
+                <span>تكبير</span>
+              </span>
             </div>
           </div>
 
@@ -660,6 +683,29 @@ export default function ItemSheet({ item, image, onClose }) {
             </button>
           </div>
         </div>
+
+        {zoomOpen && (
+          <div
+            className="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/85 p-4"
+            onClick={() => setZoomOpen(false)}
+          >
+            <button
+              type="button"
+              onClick={() => setZoomOpen(false)}
+              aria-label="إغلاق المعاينة"
+              className="absolute top-4 left-4 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-slate-900 shadow-lg"
+            >
+              <X size={20} />
+            </button>
+            <SmartImage
+              src={mainImageSrc}
+              fallbackSrc={buildFallbackSvg(item.name)}
+              alt={item.name}
+              className="max-h-[85dvh] max-w-full object-contain rounded-2xl bg-white p-2 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+        )}
       </div>
     </div>
   )
