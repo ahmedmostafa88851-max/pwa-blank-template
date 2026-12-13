@@ -111,10 +111,13 @@ export function resolveHomeMenu(liveMenu = []) {
     }
   }
 
-  return KHAYALA_MENU.map((baseItem) => {
+  return KHAYALA_MENU.map((baseItem, index) => {
     const matched = liveById.get(String(baseItem.id).trim())
     const candidateImg = String(matched?.image || '').trim()
     const uploadedImg = isStaleLegacyImage(candidateImg) ? '' : candidateImg
+    const baseSort = Number(baseItem.sort) || index + 1
+    const matchedSort = Number(matched?.sort)
+
     return {
       ...baseItem,
       image: uploadedImg || baseItem.image || '',
@@ -124,7 +127,8 @@ export function resolveHomeMenu(liveMenu = []) {
       bestSeller: matched?.bestSeller ?? String(baseItem.badge || '').includes('الأكثر مبيع'),
       badge: matched?.badge ?? baseItem.badge ?? '',
       desc: matched?.desc ?? baseItem.desc ?? '',
-      sort: matched?.sort ?? baseItem.sort ?? 0,
+      sort: matchedSort > 0 ? matchedSort : baseSort,
+      _baseOrder: index,
     }
   })
 }
@@ -227,7 +231,12 @@ export default function Home() {
       ...c,
       items: effectiveMenu
         .filter((m) => m.category === c.key && m.available !== false)
-        .sort((a, b) => (Number(a.sort) || 0) - (Number(b.sort) || 0))
+        .sort((a, b) => {
+          const sa = Number(a.sort) || 0
+          const sb = Number(b.sort) || 0
+          if (sa !== sb) return sa - sb
+          return (a._baseOrder ?? 0) - (b._baseOrder ?? 0)
+        })
         .filter((m) => {
           if (!cleanQuery) return true
           const name = String(m?.name || '').toLowerCase()
@@ -633,4 +642,4 @@ export default function Home() {
       </footer>
     </div>
   )
-        }
+}
