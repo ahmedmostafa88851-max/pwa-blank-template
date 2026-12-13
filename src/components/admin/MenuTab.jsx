@@ -10,16 +10,8 @@ const LOCAL_MENU_KEY = 'khayala_local_menu_v1'
 const DELETED_MENU_KEY = 'khayala_deleted_menu_v1'
 const BEST_SELLER_BADGE = 'الأكثر مبيعاً 🔥'
 
-function isStaleLegacyImageUrl(url) {
-  const clean = String(url || '').trim().toLowerCase()
-  if (!clean) return false
-  return clean.includes('fakhama') || clean.includes('alfakhamah') || clean.includes('bay-alfakhamah')
-}
-
 function sanitizeImageUrl(url) {
-  const clean = typeof url === 'string' ? url.trim() : ''
-  if (!clean || isStaleLegacyImageUrl(clean)) return ''
-  return clean
+  return typeof url === 'string' ? url.trim() : ''
 }
 
 function readList(key) {
@@ -33,11 +25,7 @@ function readList(key) {
 }
 
 function writeList(key, list) {
-  try {
-    localStorage.setItem(key, JSON.stringify(list))
-  } catch {
-    // تجاهل أخطاء التخزين المحلي
-  }
+  localStorage.setItem(key, JSON.stringify(list))
 }
 
 function isItemBestSeller(item) {
@@ -162,10 +150,7 @@ export default function MenuTab() {
     setWarn('')
     if (!editing.name.trim()) return setErr('اكتب اسم الصنف')
 
-    const cleanImage = sanitizeImageUrl(editing.image)
-    if (cleanImage.startsWith('blob:')) {
-      return setErr('الرابط مؤقت من المتصفح، اختر صورة ليتم رفعها أو استخدم رابط صورة ثابت')
-    }
+    const acceptedImage = sanitizeImageUrl(editing.image)
 
     let options = (editing.options || [])
       .filter((o) => String(o.label).trim())
@@ -200,7 +185,7 @@ export default function MenuTab() {
       priceOnRequest: !!editing.priceOnRequest,
       available: editing.available !== false,
       bestSeller,
-      image: cleanImage,
+      image: acceptedImage,
       imageSize: editing.imageSize || 'normal',
       badge: resolvedBadge,
       sort: Number(editing.sort) || 0,
@@ -223,8 +208,12 @@ export default function MenuTab() {
       setEditing(null)
       setMsg('تم حفظ الصنف ومطابقته مع منيو الصفحة الرئيسية ✓')
       setTimeout(() => setMsg(''), 3000)
-    } catch {
-      setErr('تعذر حفظ الصنف محليًا.')
+    } catch (e) {
+      if (e?.name === 'QuotaExceededError') {
+        setErr('مساحة التخزين المحلية في المتصفح ممتلئة — جرب تقليل حجم الصور أو حذف صور غير مستخدمة.')
+      } else {
+        setErr('تعذر حفظ الصنف محليًا.')
+      }
     } finally {
       setSaving(false)
     }
@@ -239,8 +228,16 @@ export default function MenuTab() {
     const next = exists
       ? localItems.map((x) => (String(x.id) === String(item.id) ? updatedItem : x))
       : [...localItems, updatedItem]
-    writeList(LOCAL_MENU_KEY, next)
-    setLocalItems(next)
+    try {
+      writeList(LOCAL_MENU_KEY, next)
+      setLocalItems(next)
+    } catch (e) {
+      if (e?.name === 'QuotaExceededError') {
+        setErr('مساحة التخزين المحلية في المتصفح ممتلئة — جرب تقليل حجم الصور أو حذف صور غير مستخدمة.')
+      } else {
+        setErr('تعذر تحديث حالة التوفر محليًا.')
+      }
+    }
   }
 
   const removeItem = async (item) => {
@@ -249,12 +246,16 @@ export default function MenuTab() {
     setWarn('')
     const idStr = String(item.id)
     const filteredLocal = localItems.filter((x) => String(x.id) !== idStr)
-    writeList(LOCAL_MENU_KEY, filteredLocal)
-    setLocalItems(filteredLocal)
+    try {
+      writeList(LOCAL_MENU_KEY, filteredLocal)
+      setLocalItems(filteredLocal)
 
-    const nextDeleted = Array.from(new Set([...deletedIds, idStr]))
-    writeList(DELETED_MENU_KEY, nextDeleted)
-    setDeletedIds(nextDeleted)
+      const nextDeleted = Array.from(new Set([...deletedIds, idStr]))
+      writeList(DELETED_MENU_KEY, nextDeleted)
+      setDeletedIds(nextDeleted)
+    } catch {
+      setErr('تعذر حذف الصنف محليًا.')
+    }
   }
 
   const shell = document.getElementById('app-shell') || document.body
@@ -387,7 +388,7 @@ export default function MenuTab() {
                 label="صورة الصنف"
                 value={editing.image || ''}
                 onChange={(url) => setEditing((prev) => (prev ? { ...prev, image: url } : prev))}
-                hint="ارفع صورة للصنف ليتم حفظها وظهورها على جميع الأجهزة."
+                hint="ارفع صورة من جهازك أو أدخل رابط صورة ليتم حفظها."
               />
               <SizePicker
                 value={editing.imageSize}
@@ -533,4 +534,4 @@ export default function MenuTab() {
       )}
     </div>
   )
-                                     }
+}
