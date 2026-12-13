@@ -13,7 +13,6 @@ import PromoSlider from '../components/PromoSlider'
 import ItemCard from '../components/ItemCard'
 import LogoMark from '../components/LogoMark'
 import SmartImage from '../components/SmartImage'
-import RoyalSplash from '../components/RoyalSplash'
 
 const ICONS = {
   grid: LayoutGrid, layers: Layers, flame: Flame, sparkles: Sparkles,
@@ -216,9 +215,6 @@ export default function Home() {
       style={{ overflowAnchor: 'none', overscrollBehaviorY: 'auto' }}
       className="max-w-6xl mx-auto w-full px-3 md:px-8 pt-2 md:pt-4 pb-32 md:pb-12"
     >
-      {/* الشاشة الافتتاحية */}
-      <RoyalSplash />
-
       {/* البطاقة الرئيسية */}
       <section className="relative isolate overflow-hidden rounded-3xl border border-slate-200 bg-white rise shadow-sm">
         {heroImageSrc && (
@@ -595,4 +591,4 @@ export default function Home() {
       </footer>
     </div>
   )
-}
+      }
