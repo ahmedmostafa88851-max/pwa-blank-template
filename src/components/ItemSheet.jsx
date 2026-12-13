@@ -1,62 +1,29 @@
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Plus, Minus, StickyNote, Sparkles, UtensilsCrossed } from 'lucide-react'
 import { BRAND, money } from '../constants'
 import { useCart } from '../hooks/useCart'
 import { useSettings } from '../hooks/useSite'
-import { db } from '../lib/db'
 import SmartImage from './SmartImage'
-
-const LOCAL_EXTRAS_KEY = 'template_side_extras_v1'
-const DELETED_EXTRAS_KEY = 'template_deleted_side_extras_v1'
-
-const SIDE_EXTRA_FONT_STYLE = {
-  fontFamily: "'Aref Ruqaa', 'El Messiri', 'Cairo', sans-serif",
-}
 
 const BANQUET_TAG_CLASS =
   'not-italic font-bold tracking-normal text-slate-800 bg-slate-100 border-slate-300'
 
-function buildFallbackSvg(label = 'إضافة') {
-  const safeLabel = String(label || 'إضافة').replace(/[<>&"]/g, '').slice(0, 24)
+function buildFallbackSvg(label = 'صنف') {
+  const safeLabel = String(label || 'صنف').replace(/[<>&"]/g, '').slice(0, 24)
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260">
     <rect width="400" height="260" fill="#f8fafc"/>
     <rect x="14" y="14" width="372" height="232" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
     <circle cx="200" cy="102" r="34" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
     <path d="M184 106h32M187 106c0-9 6-15 13-15s13 6 13 15" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
     <text x="200" y="166" text-anchor="middle" fill="#0f172a" font-family="Cairo, Arial, sans-serif" font-size="22" font-weight="700">${safeLabel}</text>
-    <text x="200" y="194" text-anchor="middle" fill="#64748b" font-family="Cairo, Arial, sans-serif" font-size="13">إضافة متاحة</text>
+    <text x="200" y="194" text-anchor="middle" fill="#64748b" font-family="Cairo, Arial, sans-serif" font-size="13">متاح للطلب</text>
   </svg>`
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`
 }
 
-const FIXED_EXTRA_IMAGES_BY_ID = {}
-const FIXED_EXTRA_IMAGES_BY_NAME = {}
-
-function readList(key) {
-  try {
-    const raw = localStorage.getItem(key)
-    const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed.filter(Boolean) : []
-  } catch {
-    return []
-  }
-}
-
 function normalizeText(val) {
   return typeof val === 'string' ? val.trim() : ''
-}
-
-function canonicalName(val = '') {
-  return String(val || '')
-    .replace(/[\u064B-\u065F\u0670]/g, '')
-    .replace(/[إأآا]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .replace(/[–—-]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase()
 }
 
 function sanitizePathOrUrl(raw) {
@@ -136,17 +103,6 @@ function resolveImageUrl(...candidates) {
   return ''
 }
 
-function resolveExtraFallbackImage(id, label) {
-  const idKey = id != null ? String(id).trim() : ''
-  const nameKey = normalizeText(label)
-  return (
-    resolveImageUrl(
-      idKey ? FIXED_EXTRA_IMAGES_BY_ID[idKey] : '',
-      nameKey ? FIXED_EXTRA_IMAGES_BY_NAME[nameKey] : '',
-    ) || buildFallbackSvg(nameKey || 'إضافة')
-  )
-}
-
 function toNumber(val, fallback = 0) {
   if (typeof val === 'number') return Number.isFinite(val) ? val : fallback
   if (typeof val === 'string') {
@@ -194,35 +150,6 @@ function resolveItemPrice(item) {
   }
 
   return 0
-}
-
-function ExtraCardImage({ src, fallbackSrc, alt }) {
-  const resolved = resolveImageUrl(src)
-  const initialSrc = resolved || fallbackSrc
-  const [currentSrc, setCurrentSrc] = useState(initialSrc)
-
-  useEffect(() => {
-    const nextResolved = resolveImageUrl(src)
-    setCurrentSrc(nextResolved || fallbackSrc)
-  }, [src, fallbackSrc])
-
-  const handleError = () => {
-    if (currentSrc !== fallbackSrc) {
-      setCurrentSrc(fallbackSrc)
-    }
-  }
-
-  return (
-    <div className="relative h-24 w-full overflow-hidden rounded-xl bg-slate-100 mb-2.5 border border-slate-200">
-      <SmartImage
-        src={currentSrc}
-        fallbackSrc={fallbackSrc}
-        onError={handleError}
-        alt={alt}
-        className="h-full w-full object-cover"
-      />
-    </div>
-  )
 }
 
 function QuantityStepper({ value, min = 0, max = 99, onChange, size = 'md' }) {
@@ -295,113 +222,6 @@ function SectionCard({ icon: Icon, title, hint, children }) {
 export default function ItemSheet({ item, image, onClose }) {
   const { add } = useCart()
   const { settings } = useSettings()
-
-  const [remoteExtras, setRemoteExtras] = useState([])
-  const [localExtras, setLocalExtras] = useState(() => readList(LOCAL_EXTRAS_KEY))
-  const [deletedExtraIds, setDeletedExtraIds] = useState(() =>
-    readList(DELETED_EXTRAS_KEY).map(String),
-  )
-
-  const loadRemoteExtras = useCallback(async () => {
-    try {
-      const fetchFn =
-        typeof db?.selectShared === 'function'
-          ? db.selectShared.bind(db)
-          : db?.listShared?.bind(db)
-      if (!fetchFn) return
-      const rows = await fetchFn('side_extras')
-      if (Array.isArray(rows)) {
-        setRemoteExtras(rows.filter(Boolean))
-      }
-    } catch {
-      // الاعتماد على النسخة المحلية في حال تعذر الجلب
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!item) return
-    setLocalExtras(readList(LOCAL_EXTRAS_KEY))
-    setDeletedExtraIds(readList(DELETED_EXTRAS_KEY).map(String))
-    loadRemoteExtras()
-
-    let unsub = null
-    if (typeof db?.subscribeShared === 'function') {
-      try {
-        unsub = db.subscribeShared('side_extras', (ev) => {
-          if (Array.isArray(ev?.rows)) {
-            setRemoteExtras(ev.rows.filter(Boolean))
-          } else {
-            loadRemoteExtras()
-          }
-        })
-      } catch {
-        // تجاهل خطأ الاشتراك اللحظي
-      }
-    }
-    return () => {
-      if (typeof unsub === 'function') unsub()
-    }
-  }, [item, loadRemoteExtras])
-
-  useEffect(() => {
-    const onStorage = (e) => {
-      if (!e || !e.key || e.key === LOCAL_EXTRAS_KEY) {
-        setLocalExtras(readList(LOCAL_EXTRAS_KEY))
-      }
-      if (!e || !e.key || e.key === DELETED_EXTRAS_KEY) {
-        setDeletedExtraIds(readList(DELETED_EXTRAS_KEY).map(String))
-      }
-    }
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
-  }, [])
-
-  const managedSideExtras = useMemo(() => {
-    const deletedSet = new Set(deletedExtraIds.map(String))
-    const sourceList = [...remoteExtras, ...localExtras]
-
-    const map = new Map()
-    const nameIndex = new Map()
-
-    for (const rawRow of sourceList) {
-      if (!rawRow || typeof rawRow !== 'object') continue
-      const row =
-        rawRow.data && typeof rawRow.data === 'object' ? { ...rawRow.data, ...rawRow } : rawRow
-      const label = normalizeText(row.label || row.name || '')
-      const canon = canonicalName(label)
-      const idKey = row.id != null ? String(row.id).trim() : canon
-      const existingKey =
-        map.has(idKey) ? idKey : canon && nameIndex.has(canon) ? nameIndex.get(canon) : idKey
-
-      if (deletedSet.has(idKey) || deletedSet.has(existingKey)) continue
-      if (row.available === false) continue
-      if (!label && !existingKey) continue
-
-      const prev = map.get(existingKey)
-      const finalLabel = label || prev?.label || 'إضافة'
-      const price = toNumber(row.price ?? row.amount, prev ? prev.price : 0)
-      const fallbackImg = resolveExtraFallbackImage(existingKey, finalLabel)
-      const img = resolveImageUrl(row, prev?.image) || fallbackImg
-      const sort = toNumber(row.sort, prev ? prev.sort : 99)
-      const promoTag =
-        row.promoTag !== undefined ? normalizeText(row.promoTag) : prev?.promoTag ?? ''
-
-      const entry = {
-        id: existingKey,
-        label: finalLabel,
-        price,
-        promoTag,
-        image: img,
-        fallbackImage: fallbackImg,
-        sort,
-      }
-
-      map.set(existingKey, entry)
-      if (canon) nameIndex.set(canon, existingKey)
-    }
-
-    return Array.from(map.values()).sort((a, b) => (a.sort || 0) - (b.sort || 0))
-  }, [remoteExtras, localExtras, deletedExtraIds])
 
   const basePrice = useMemo(() => resolveItemPrice(item), [item])
 
@@ -482,61 +302,10 @@ export default function ItemSheet({ item, image, onClose }) {
     return []
   }, [itemOptions, item?.riceOptions])
 
-  const sideExtras = useMemo(() => {
-    const findManagedMatch = (id, label) => {
-      const canon = canonicalName(label)
-      return managedSideExtras.find(
-        (m) =>
-          (id && String(m.id) === String(id)) ||
-          (canon && canonicalName(m.label) === canon),
-      )
-    }
-
-    const optionExtras = itemOptions.filter((o) => o.group === 'extra')
-    if (optionExtras.length > 0) {
-      return optionExtras.map((o, idx) => {
-        const label = o.label.trim()
-        const matched = findManagedMatch(o.id, label)
-        const fallbackImg = matched?.fallbackImage || resolveExtraFallbackImage(o.id, label)
-        const resolvedImg =
-          resolveImageUrl(matched?.image, o, o.image, o.imageUrl) || fallbackImg
-        return {
-          id: matched?.id || o.id || `extra-${idx}`,
-          label: matched?.label || label,
-          price: matched ? matched.price : toNumber(o.price, 0),
-          promoTag: matched ? matched.promoTag : '',
-          image: resolvedImg,
-          fallbackImage: fallbackImg,
-        }
-      })
-    }
-
-    if (Array.isArray(item?.extras) && item.extras.length) {
-      return item.extras.map((ex, idx) => {
-        const label = ex?.label || ex?.name || 'إضافة'
-        const matched = findManagedMatch(ex?.id, label)
-        const fallbackImg = matched?.fallbackImage || resolveExtraFallbackImage(ex?.id, label)
-        const resolvedImg =
-          resolveImageUrl(matched?.image, ex, ex?.image, ex?.imageUrl) || fallbackImg
-        return {
-          id: matched?.id || ex?.id || label || `extra-${idx}`,
-          label: matched?.label || label,
-          price: matched ? matched.price : toNumber(ex?.price ?? ex?.amount, 0),
-          promoTag: matched ? matched.promoTag : normalizeText(ex?.promoTag),
-          image: resolvedImg,
-          fallbackImage: fallbackImg,
-        }
-      })
-    }
-
-    return managedSideExtras
-  }, [itemOptions, item?.extras, managedSideExtras])
-
   const [sizeCounts, setSizeCounts] = useState({})
   const [activeQuickId, setActiveQuickId] = useState('')
   const [choiceCounts, setChoiceCounts] = useState({})
   const [lastChoiceId, setLastChoiceId] = useState('')
-  const [extraCounts, setExtraCounts] = useState({})
   const [orderQty, setOrderQty] = useState(1)
   const [notes, setNotes] = useState('')
 
@@ -550,7 +319,6 @@ export default function ItemSheet({ item, image, onClose }) {
     setActiveQuickId(sizeRows[0]?.id || '')
     setChoiceCounts({})
     setLastChoiceId('')
-    setExtraCounts({})
     setOrderQty(1)
     setNotes('')
   }, [item?.id, sizeRows])
@@ -617,18 +385,11 @@ export default function ItemSheet({ item, image, onClose }) {
     }, 0)
   }, [choiceOptions, choiceCounts])
 
-  const extrasSubtotal = useMemo(() => {
-    return sideExtras.reduce((sum, ex) => {
-      const c = toNumber(extraCounts[ex.id], 0)
-      return sum + ex.price * c
-    }, 0)
-  }, [sideExtras, extraCounts])
-
   const singleItemPrice = useMemo(() => {
     const hasAnySizeSelected = Object.values(sizeCounts).some((v) => toNumber(v, 0) > 0)
     const base = hasAnySizeSelected ? sizesSubtotal : basePrice
-    return Math.max(0, base + choiceSubtotal + extrasSubtotal)
-  }, [sizeCounts, sizesSubtotal, basePrice, choiceSubtotal, extrasSubtotal])
+    return Math.max(0, base + choiceSubtotal)
+  }, [sizeCounts, sizesSubtotal, basePrice, choiceSubtotal])
 
   const finalQty = Math.max(1, toNumber(orderQty, 1))
   const totalPrice = singleItemPrice * finalQty
@@ -668,15 +429,6 @@ export default function ItemSheet({ item, image, onClose }) {
       .filter((x) => x.count > 0)
     if (selectedChoices.length) {
       parts.push(selectedChoices.map((x) => (x.count > 1 ? `${x.label} ×${x.count}` : x.label)).join('، '))
-    }
-
-    const selectedExtras = sideExtras
-      .map((e) => ({ label: e.label, count: toNumber(extraCounts[e.id], 0) }))
-      .filter((x) => x.count > 0)
-    if (selectedExtras.length) {
-      parts.push(
-        `إضافات: ${selectedExtras.map((x) => (x.count > 1 ? `${x.label} ×${x.count}` : x.label)).join('، ')}`,
-      )
     }
 
     return parts.join(' | ')
@@ -869,61 +621,6 @@ export default function ItemSheet({ item, image, onClose }) {
             </SectionCard>
           )}
 
-          {/* الإضافات الجانبية */}
-          {sideExtras.length > 0 && (
-            <SectionCard icon={Plus} title="إضافات جانبية">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {sideExtras.map((ex) => {
-                  const count = toNumber(extraCounts[ex.id], 0)
-                  return (
-                    <div
-                      key={ex.id}
-                      className={`flex flex-col justify-between rounded-2xl border p-2.5 transition ${
-                        count > 0
-                          ? 'border-slate-900 bg-white ring-1 ring-slate-900/10'
-                          : 'border-slate-200 bg-white'
-                      }`}
-                    >
-                      <div>
-                        <ExtraCardImage
-                          src={ex.image}
-                          fallbackSrc={ex.fallbackImage}
-                          alt={ex.label}
-                        />
-                        {ex.promoTag && (
-                          <span
-                            className={`inline-block mb-1 rounded-full border px-2 py-0.5 text-[10px] ${BANQUET_TAG_CLASS}`}
-                          >
-                            {ex.promoTag}
-                          </span>
-                        )}
-                        <div
-                          style={SIDE_EXTRA_FONT_STYLE}
-                          className="text-[14px] text-slate-900 leading-snug"
-                        >
-                          {ex.label}
-                        </div>
-                        <div className="text-[11.5px] font-bold text-slate-600 mt-0.5">
-                          {ex.price > 0 ? `+ ${money(ex.price)}` : 'مجاني'}
-                        </div>
-                      </div>
-
-                      <div className="mt-2.5 flex justify-end">
-                        <QuantityStepper
-                          value={count}
-                          min={0}
-                          max={99}
-                          size="sm"
-                          onChange={(next) => setMapCount(setExtraCounts, ex.id, next)}
-                        />
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </SectionCard>
-          )}
-
           {/* ملاحظات */}
           <SectionCard icon={StickyNote} title="ملاحظات خاصة" hint="اختياري">
             <textarea
@@ -969,4 +666,4 @@ export default function ItemSheet({ item, image, onClose }) {
 
   if (typeof document === 'undefined') return content
   return createPortal(content, document.body)
-}
+    }
