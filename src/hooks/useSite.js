@@ -28,15 +28,57 @@ export const DEFAULT_SETTINGS = {
 export const DEFAULT_COUPONS = []
 
 const KEYS = {
-  localMenu: 'template_local_menu_v1',
-  deletedMenu: 'template_deleted_menu_v1',
-  localBanners: 'template_local_banners_v1',
-  deletedBanners: 'template_deleted_banners_v1',
-  localCoupons: 'template_local_coupons_v1',
-  deletedCoupons: 'template_deleted_coupons_v1',
-  localVideos: 'template_local_videos_v1',
-  deletedVideos: 'template_deleted_videos_v1',
+  localMenu: 'khayala_local_menu_v1',
+  deletedMenu: 'khayala_deleted_menu_v1',
+  localBanners: 'khayala_local_banners_v1',
+  deletedBanners: 'khayala_deleted_banners_v1',
+  localCoupons: 'khayala_local_coupons_v1',
+  deletedCoupons: 'khayala_deleted_coupons_v1',
+  localVideos: 'khayala_local_videos_v1',
+  deletedVideos: 'khayala_deleted_videos_v1',
 }
+
+const LEGACY_KEYS = [
+  'template_local_menu_v1',
+  'template_deleted_menu_v1',
+  'template_local_banners_v1',
+  'template_deleted_banners_v1',
+  'template_local_coupons_v1',
+  'template_deleted_coupons_v1',
+  'template_local_videos_v1',
+  'template_deleted_videos_v1',
+  'fakhama_local_videos_v1',
+]
+
+function isStaleLegacyValue(val) {
+  const clean = String(val || '').trim().toLowerCase()
+  if (!clean) return false
+  return (
+    clean.includes('فخامة') ||
+    clean.includes('فخامه') ||
+    clean.includes('fakhama') ||
+    clean.includes('alfakhamah') ||
+    clean.includes('bay-alfakhamah')
+  )
+}
+
+function sanitizeImageUrl(url) {
+  const clean = typeof url === 'string' ? url.trim() : ''
+  if (!clean || isStaleLegacyValue(clean)) return ''
+  return clean
+}
+
+function purgeLegacyStorageKeys() {
+  try {
+    for (const key of LEGACY_KEYS) {
+      localStorage.removeItem(key)
+    }
+  } catch {
+    // تجاهل
+  }
+}
+
+purgeLegacyStorageKeys()
 
 function parseStorageArray(raw) {
   try {
@@ -54,6 +96,7 @@ function useSyncedStorage(localKey, deletedKey) {
   })
 
   const [state, setState] = useState(() => {
+    purgeLegacyStorageKeys()
     let localRaw = '[]'
     let deletedRaw = '[]'
     try {
@@ -113,7 +156,7 @@ function mergeById(remoteList, localList, deletedIds) {
     if (!row || row.id == null) continue
     const idStr = String(row.id)
     if (!deletedSet.has(idStr)) {
-      map.set(idStr, row)
+      map.set(idStr, { ...row, image: sanitizeImageUrl(row.image) })
     }
   }
 
@@ -123,8 +166,8 @@ function mergeById(remoteList, localList, deletedIds) {
     if (!deletedSet.has(idStr)) {
       const prev = map.get(idStr)
       const resolvedImg =
-        String(loc.image || '').trim() || String(prev?.image || '').trim() || ''
-      map.set(idStr, prev ? { ...prev, ...loc, image: resolvedImg } : loc)
+        sanitizeImageUrl(loc.image) || sanitizeImageUrl(prev?.image) || ''
+      map.set(idStr, prev ? { ...prev, ...loc, image: resolvedImg } : { ...loc, image: resolvedImg })
     }
   }
 
@@ -140,7 +183,7 @@ function normalizeRow(row) {
     ...row,
     id: inner.id ?? row.id,
     category: String(rawCategory).trim().toLowerCase(),
-    image: String(inner.image ?? row.image ?? '').trim(),
+    image: sanitizeImageUrl(inner.image ?? row.image ?? ''),
   }
   return merged.id != null ? merged : null
 }
@@ -218,6 +261,15 @@ export function useSettings() {
 
     if (!found) return base
 
+    const cleanCover = sanitizeImageUrl(found.coverImage)
+    const cleanCats = {}
+    if (found.categoryImages && typeof found.categoryImages === 'object') {
+      for (const [k, v] of Object.entries(found.categoryImages)) {
+        const cleanUrl = sanitizeImageUrl(v)
+        if (cleanUrl) cleanCats[k] = cleanUrl
+      }
+    }
+
     return {
       ...base,
       ...found,
@@ -225,6 +277,7 @@ export function useSettings() {
       brandName: BRAND.name,
       tagline: BRAND.tagline,
       logo: BRAND.logo || '/khayala-logo.png',
+      coverImage: cleanCover,
       address: BRAND.address || base.address,
       whatsapp: WHATSAPP_NUMBERS.length
         ? WHATSAPP_NUMBERS
@@ -232,10 +285,10 @@ export function useSettings() {
       phones: PHONE_NUMBERS.length
         ? PHONE_NUMBERS
         : (Array.isArray(found.phones) && found.phones.length ? found.phones : base.phones),
-      categoryImages:
-        found.categoryImages && typeof found.categoryImages === 'object'
-          ? { ...base.categoryImages, ...found.categoryImages }
-          : base.categoryImages,
+      categoryImages: {
+        ...base.categoryImages,
+        ...cleanCats,
+      },
     }
   }, [found])
 
@@ -328,7 +381,7 @@ export function useVideos() {
   const rows = useMemo(
     () =>
       merged
-        .filter((v) => v && v.active !== false && String(v.videoUrl || '').trim())
+        .filter((v) => v && v.active !== false && String(v.videoUrl || '').trim() && !isStaleLegacyValue(v.videoUrl))
         .sort((a, b) => (Number(a?.sort) || 0) - (Number(b?.sort) || 0)),
     [merged],
   )
@@ -351,7 +404,7 @@ export function useCoupons() {
     const byCode = new Map()
     for (const item of merged) {
       const key = String(item?.code || '').trim().toUpperCase()
-      if (key) byCode.set(key, item)
+      if (key && !isStaleLegacyValue(key)) byCode.set(key, item)
     }
     return Array.from(byCode.values())
   }, [merged])
