@@ -69,6 +69,17 @@ function normalizeAnyImage(val) {
   return val.trim()
 }
 
+function normalizeNameKey(name = '') {
+  return String(name || '')
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[إأآا]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
 function readLocalList(key) {
   try {
     const raw = localStorage.getItem(key)
@@ -84,12 +95,15 @@ export function buildMirroredMenu(liveMenu = [], customLocalList = null, customD
   const deletedList = Array.isArray(customDeletedList) ? customDeletedList : readLocalList(DELETED_MENU_KEY)
   const deletedSet = new Set(deletedList.map(String))
 
+  const liveArray = Array.isArray(liveMenu) ? liveMenu.filter(Boolean) : []
   const liveById = new Map()
-  if (Array.isArray(liveMenu)) {
-    for (const row of liveMenu) {
-      if (!row || row.id == null) continue
-      liveById.set(String(row.id).trim(), row)
-    }
+  const liveByName = new Map()
+
+  for (const row of liveArray) {
+    if (!row || typeof row !== 'object') continue
+    if (row.id != null) liveById.set(String(row.id).trim(), row)
+    const nk = normalizeNameKey(row.name)
+    if (nk && !liveByName.has(nk)) liveByName.set(nk, row)
   }
 
   const localById = new Map()
@@ -99,16 +113,24 @@ export function buildMirroredMenu(liveMenu = [], customLocalList = null, customD
   }
 
   const baseIds = new Set(KHAYALA_BASE_MENU.map((x) => String(x.id).trim()))
+  const matchedLiveIds = new Set()
+  const seenNames = new Set()
   const result = []
 
+  // 1) بناء أصناف الخيالة الأساسية مع دمج بياناتها القديمة إن وجدت بالمعرف أو الاسم
   KHAYALA_BASE_MENU.forEach((baseItem, index) => {
     const idKey = String(baseItem.id).trim()
     if (deletedSet.has(idKey)) return
 
-    const liveRow = liveById.get(idKey)
     const locRow = localById.get(idKey)
+    const liveRow = liveById.get(idKey) || liveByName.get(normalizeNameKey(locRow?.name || baseItem.name))
+    if (liveRow?.id != null) matchedLiveIds.add(String(liveRow.id).trim())
 
-    // يقبل أي صورة من الجهاز (data:image أو blob أو رابط أو مسار) بدون استبعاد
+    const finalName = String(locRow?.name || baseItem.name).trim()
+    const finalCat = String(locRow?.category || baseItem.category).trim()
+    const nameKey = normalizeNameKey(finalName)
+    if (nameKey) seenNames.add(nameKey)
+
     const resolvedImage =
       normalizeAnyImage(locRow?.image) ||
       normalizeAnyImage(liveRow?.image) ||
@@ -119,8 +141,8 @@ export function buildMirroredMenu(liveMenu = [], customLocalList = null, customD
 
     result.push({
       ...baseItem,
-      name: String(locRow?.name || baseItem.name).trim(),
-      category: String(locRow?.category || baseItem.category).trim(),
+      name: finalName,
+      category: finalCat,
       image: resolvedImage,
       available: locRow ? locRow.available !== false : true,
       price: locRow?.price ?? liveRow?.price ?? baseItem.price ?? 0,
@@ -131,26 +153,66 @@ export function buildMirroredMenu(liveMenu = [], customLocalList = null, customD
         : (Array.isArray(liveRow?.options) && liveRow.options.length ? liveRow.options : baseItem.options),
       bestSeller: locRow?.bestSeller ?? Boolean(baseItem.bestSeller),
       badge: locRow?.badge ?? baseItem.badge ?? '',
-      desc: locRow?.desc ?? baseItem.desc ?? '',
+      desc: locRow?.desc ?? liveRow?.desc ?? baseItem.desc ?? '',
       sort: locSort > 0 ? locSort : baseSort,
       _baseOrder: index,
     })
   })
 
-  localList.forEach((locRow, idx) => {
-    const idKey = String(locRow?.id || '').trim()
-    if (!idKey || baseIds.has(idKey) || deletedSet.has(idKey)) return
+  // 2) ضم الأصناف القديمة القادمة من liveMenu التي لم تتطابق مع أصناف الخيالة الأساسية
+  liveArray.forEach((liveRow, idx) => {
+    if (!liveRow || typeof liveRow !== 'object') return
+    const liveId = liveRow.id != null ? String(liveRow.id).trim() : ''
+    if (!liveId || baseIds.has(liveId) || matchedLiveIds.has(liveId) || deletedSet.has(liveId)) return
+
+    const locRow = localById.get(liveId)
+    const finalName = String(locRow?.name || liveRow.name || '').trim()
+    if (!finalName) return
+
+    const nameKey = normalizeNameKey(finalName)
+    if (nameKey && seenNames.has(nameKey)) return
+    if (nameKey) seenNames.add(nameKey)
+
+    const resolvedImage =
+      normalizeAnyImage(locRow?.image) ||
+      normalizeAnyImage(liveRow?.image)
+
     result.push({
-      ...locRow,
-      id: idKey,
-      name: String(locRow.name || '').trim(),
-      category: String(locRow.category || 'chicken').trim(),
-      image: normalizeAnyImage(locRow?.image),
-      available: locRow.available !== false,
-      sort: Number(locRow.sort) || 99 + idx,
+      ...liveRow,
+      ...(locRow || {}),
+      id: liveId,
+      name: finalName,
+      category: String(locRow?.category || liveRow.category || 'chicken').trim(),
+      image: resolvedImage,
+      available: locRow ? locRow.available !== false : liveRow.available !== false,
+      price: locRow?.price ?? liveRow?.price ?? 0,
+      sort: Number(locRow?.sort) || Number(liveRow?.sort) || 50 + idx,
       _baseOrder: KHAYALA_BASE_MENU.length + idx,
     })
   })
 
+  // 3) ضم أي أصناف جديدة أضافها المستخدم محلياً من لوحة الإدارة
+  localList.forEach((locRow, idx) => {
+    const idKey = String(locRow?.id || '').trim()
+    if (!idKey || baseIds.has(idKey) || matchedLiveIds.has(idKey) || deletedSet.has(idKey)) return
+    const finalName = String(locRow.name || '').trim()
+    if (!finalName) return
+
+    const nameKey = normalizeNameKey(finalName)
+    if (nameKey && seenNames.has(nameKey)) return
+    if (nameKey) seenNames.add(nameKey)
+
+    result.push({
+      ...locRow,
+      id: idKey,
+      name: finalName,
+      category: String(locRow.category || 'chicken').trim(),
+      image: normalizeAnyImage(locRow?.image),
+      available: locRow.available !== false,
+      sort: Number(locRow.sort) || 99 + idx,
+      _baseOrder: KHAYALA_BASE_MENU.length + liveArray.length + idx,
+    })
+  })
+
   return result
-    }
+   }
