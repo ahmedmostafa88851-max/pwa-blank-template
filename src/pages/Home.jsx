@@ -187,20 +187,26 @@ export default function Home() {
   }, [scrollToCat])
 
   const effectiveMenu = useMemo(() => {
-    const map = new Map()
-    for (const baseItem of KHAYALA_MENU) {
-      map.set(String(baseItem.id), { ...baseItem })
-    }
+    const liveById = new Map()
+    const liveByName = new Map()
+
     if (Array.isArray(liveMenu)) {
       for (const item of liveMenu) {
         if (!item) continue
-        const key = String(item.id || item.name || '').trim()
-        if (!key) continue
-        const existing = map.get(key)
-        map.set(key, existing ? { ...existing, ...item, image: item.image || existing.image || '' } : item)
+        if (item.id) liveById.set(String(item.id).trim(), item)
+        if (item.name) liveByName.set(String(item.name).trim(), item)
       }
     }
-    return Array.from(map.values())
+
+    return KHAYALA_MENU.map((baseItem) => {
+      const matched = liveById.get(String(baseItem.id)) || liveByName.get(baseItem.name)
+      const uploadedImg = String(matched?.image || '').trim()
+      return {
+        ...baseItem,
+        image: uploadedImg || baseItem.image || '',
+        available: matched?.available !== false,
+      }
+    })
   }, [liveMenu])
 
   const groupedCategories = useMemo(() => {
@@ -614,4 +620,4 @@ export default function Home() {
       </footer>
     </div>
   )
-            }
+                               }
