@@ -1,7 +1,33 @@
-import { Sparkles, Phone, MessageCircle, Loader2, Inbox } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Sparkles, Phone, MessageCircle, Loader2, Inbox, Archive, RefreshCw } from 'lucide-react'
 import { useLiveShared } from '../../lib/useLive'
 import { share } from '../../lib/share'
-import { formatDate } from '../../constants'
+import { BRAND, formatDate } from '../../constants'
+
+const NEW_ERA_TIMESTAMP = Date.parse('2026-12-13T00:00:00+03:00')
+
+function hasLegacyBrandMark(val) {
+  const clean = String(val || '').trim().toLowerCase()
+  if (!clean) return false
+  return (
+    clean.includes('فخامة') ||
+    clean.includes('فخامه') ||
+    clean.includes('fakhama') ||
+    clean.includes('alfakhamah')
+  )
+}
+
+function bookingTimestamp(b) {
+  const t = b?.createdAt ? Date.parse(b.createdAt) : NaN
+  return Number.isFinite(t) ? t : 0
+}
+
+function isLegacyBooking(b) {
+  if (hasLegacyBrandMark(JSON.stringify(b || {}))) return true
+  const ts = bookingTimestamp(b)
+  if (!ts) return true
+  return ts < NEW_ERA_TIMESTAMP
+}
 
 function toIntl(phone) {
   const d = String(phone || '').replace(/\D/g, '')
@@ -12,14 +38,39 @@ function toIntl(phone) {
 }
 
 export default function BookingsTab() {
-  const { data, loading } = useLiveShared('bookings', { order: '-createdAt', limit: 100 })
-  const rows = data || []
+  const { data, loading, refetch } = useLiveShared('bookings', { order: '-createdAt', limit: 100 })
+  const [showArchive, setShowArchive] = useState(false)
+
+  const rows = useMemo(() => {
+    const list = Array.isArray(data) ? data.filter(Boolean) : []
+    const filtered = showArchive ? list : list.filter((b) => !isLegacyBooking(b))
+    return [...filtered].sort((a, b) => bookingTimestamp(b) - bookingTimestamp(a))
+  }, [data, showArchive])
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-2">
-        <div className="text-[13px] font-bold text-white/70">استفسارات البوفيهات والسفر الملكية</div>
-        {loading && <Loader2 size={13} className="animate-spin text-white/35" />}
+      <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+        <div className="text-[13px] font-bold text-white/70">
+          استفسارات البوفيهات والسفر الملكية — {BRAND.shortName}
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowArchive((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-bold text-white/70 hover:text-white"
+          >
+            <Archive size={12} />
+            {showArchive ? 'إخفاء القديم' : 'الأرشيف القديم'}
+          </button>
+          <button
+            type="button"
+            onClick={() => typeof refetch === 'function' && refetch()}
+            className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-bold text-white/70 hover:text-white"
+          >
+            {loading ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
+            تحديث
+          </button>
+        </div>
       </div>
 
       {!loading && !rows.length && (
@@ -51,7 +102,13 @@ export default function BookingsTab() {
                 <Phone size={13} /> اتصال
               </a>
               <button
-                onClick={() => share.whatsapp(toIntl(b.phone), `مرحبًا ${b.name || ''}، بخصوص استفسار ${b.kindLabel || 'المناسبات'} من مطاعم بيت الفخامة:`)}
+                type="button"
+                onClick={() =>
+                  share.whatsapp(
+                    toIntl(b.phone),
+                    `مرحبًا ${b.name || ''}، بخصوص استفسار ${b.kindLabel || 'المناسبات'} من ${BRAND.name}:`,
+                  )
+                }
                 className="btn-ghost flex-1 py-2 text-[12px] font-bold flex items-center justify-center gap-1.5"
               >
                 <MessageCircle size={13} /> واتساب
