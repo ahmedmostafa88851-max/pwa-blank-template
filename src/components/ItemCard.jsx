@@ -24,11 +24,18 @@ function hasBestSellerBadge(item) {
   return badgeText.includes('🔥') || badgeText.includes('الأكثر مبيع') || badgeText.includes('الأفضل مبيع')
 }
 
+function isStaleLegacyImage(url) {
+  const clean = String(url || '').trim().toLowerCase()
+  if (!clean) return false
+  return clean.includes('fakhama') || clean.includes('alfakhamah') || clean.includes('bay-alfakhamah')
+}
+
 export default function ItemCard({ item, image }) {
   const [open, setOpen] = useState(false)
   const [exhausted, setExhausted] = useState(false)
 
-  const cleanImage = typeof image === 'string' ? image.trim() : ''
+  const rawImage = typeof image === 'string' ? image.trim() : ''
+  const cleanImage = isStaleLegacyImage(rawImage) ? '' : rawImage
 
   useEffect(() => {
     setExhausted(false)
@@ -124,7 +131,7 @@ export default function ItemCard({ item, image }) {
             )}
           </div>
           {item.desc && (
-            <div className={`text-[10.5px] text-slate-500 mt-0.5 ${isWide ? 'line-clamp-2' : 'line-clamp-1'}`}>
+            <div className={`text-[10.5px] text-slate-600 mt-0.5 ${isWide ? 'line-clamp-2' : 'line-clamp-1'}`}>
               {item.desc}
             </div>
           )}
