@@ -11,7 +11,6 @@ import {
 } from 'lucide-react'
 import { BRAND, customLogo } from '../constants'
 import { useSettings } from '../hooks/useSite'
-import VideoShowcase from '../components/VideoShowcase'
 
 export default function Buffets() {
   const navigate = useNavigate()
@@ -54,7 +53,7 @@ export default function Buffets() {
     },
   ]
 
-  const displayName = settings?.restaurantName || settings?.brandName || BRAND?.name || 'القالب'
+  const displayName = BRAND?.name || settings?.restaurantName || settings?.brandName || 'مطاعم ومطابخ الخيالة'
 
   return (
     <div className="max-w-5xl mx-auto w-full px-3 md:px-8 pt-3 md:pt-6 pb-32 md:pb-14">
@@ -86,7 +85,7 @@ export default function Buffets() {
               />
             ) : (
               <span className="font-display text-2xl font-black text-slate-900">
-                {displayName.slice(0, 1) || 'P'}
+                {displayName.slice(0, 1) || 'خ'}
               </span>
             )}
           </div>
@@ -169,20 +168,6 @@ export default function Buffets() {
             </div>
           )
         })}
-      </section>
-
-      <section id="buffet-videos" className="mt-7">
-        <div className="mb-3 flex items-center justify-between">
-          <div>
-            <h2 className="font-display text-xl md:text-2xl gold-text">
-              معرض الفيديو
-            </h2>
-            <p className="text-[11.5px] text-slate-500">
-              لقطات وعروض مرئية للباقات والخدمات المتاحة
-            </p>
-          </div>
-        </div>
-        <VideoShowcase />
       </section>
     </div>
   )
