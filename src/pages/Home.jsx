@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import {
-  Bike, LayoutGrid, Layers, Sparkles, Flame, Info,
+  Bike, Sparkles, Info,
   ArrowUp, ChevronUp, Phone, MapPin, Briefcase, CreditCard, Search, X,
 } from 'lucide-react'
 import { BRAND, CATEGORIES, IMAGE_CREDITS, customLogo } from '../constants'
@@ -14,8 +14,13 @@ import ItemCard from '../components/ItemCard'
 import LogoMark from '../components/LogoMark'
 import SmartImage from '../components/SmartImage'
 
-const ICONS = {
-  grid: LayoutGrid, layers: Layers, flame: Flame, sparkles: Sparkles,
+const CATEGORY_EMOJIS = {
+  chicken: '🍗',
+  meat: '🥩',
+  grills: '🔥',
+  salads: '🥗',
+  desserts: '🍮',
+  drinks: '🥤',
 }
 
 const HERO_FACADE_IMAGE = ''
@@ -341,7 +346,7 @@ export default function Home() {
           className="grid grid-cols-2 sm:grid-cols-3 gap-2 px-3 md:px-6 py-2.5"
         >
           {CATEGORIES.map((c) => {
-            const Icon = ICONS[c.icon] || LayoutGrid
+            const emoji = CATEGORY_EMOJIS[c.key] || '🍽️'
             const isActive = !cleanQuery && active === c.key
             return (
               <button
@@ -356,7 +361,7 @@ export default function Home() {
                     : 'border border-slate-200 bg-slate-50 text-slate-700 hover:text-slate-900 hover:border-slate-300'
                 }`}
               >
-                <Icon size={14} strokeWidth={2.5} />
+                <span className="text-[14px] leading-none">{emoji}</span>
                 {c.name}
               </button>
             )
@@ -411,7 +416,7 @@ export default function Home() {
       {groupedCategories.map((c, idxCat) => {
         const items = c.items
         if (!items.length) return null
-        const Icon = ICONS[c.icon] || LayoutGrid
+        const emoji = CATEGORY_EMOJIS[c.key] || '🍽️'
         const prevCat = idxCat > 0 ? CATEGORIES[idxCat - 1] : null
         return (
           <section
@@ -421,8 +426,8 @@ export default function Home() {
             className="mt-10 md:mt-14 scroll-mt-[100px]"
           >
             <div className="flex items-center gap-2 mb-3">
-              <span className="h-9 w-9 grid place-items-center rounded-xl bg-slate-100 border border-slate-200 text-slate-800">
-                <Icon size={17} />
+              <span className="h-9 w-9 grid place-items-center rounded-xl bg-slate-100 border border-slate-200 text-[18px]">
+                {emoji}
               </span>
               <div className="flex-1 min-w-0">
                 <h2 className="font-display text-xl md:text-2xl gold-text leading-tight">{c.name}</h2>
@@ -591,4 +596,4 @@ export default function Home() {
       </footer>
     </div>
   )
-      }
+   }
