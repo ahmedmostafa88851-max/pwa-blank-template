@@ -108,7 +108,7 @@ export default function ItemCard({ item, image }) {
         </div>
 
         <div className={`p-2.5 bg-white flex-1 flex flex-col ${isWide ? 'justify-center' : ''}`}>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-col items-start gap-1">
             <span
               className={`font-bold leading-snug ${
                 isWide ? 'text-[14.5px]' : 'text-[13.5px]'
@@ -118,7 +118,7 @@ export default function ItemCard({ item, image }) {
             </span>
             {showBestSeller && (
               <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-300 bg-amber-50 px-1.5 py-[1px] text-[9.5px] font-extrabold text-amber-800 leading-tight">
-                <span>الأفضل مبيعاً</span>
+                <span>الأكثر مبيعاً</span>
                 <span>🔥</span>
               </span>
             )}
