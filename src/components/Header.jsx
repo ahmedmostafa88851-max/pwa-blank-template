@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PhoneCall, ShoppingBag } from 'lucide-react'
 import { BRAND, money, customLogo } from '../constants'
@@ -8,20 +8,45 @@ import { useCart } from '../hooks/useCart'
 import { useSettings } from '../hooks/useSite'
 import ContactSheet from './ContactSheet'
 
+function isStaleLegacyValue(val) {
+  const clean = String(val || '').trim().toLowerCase()
+  if (!clean) return false
+  return (
+    clean.includes('فخامة') ||
+    clean.includes('فخامه') ||
+    clean.includes('fakhama') ||
+    clean.includes('alfakhamah') ||
+    clean.includes('bay-alfakhamah')
+  )
+}
+
 export default function Header() {
   const [contactOpen, setContactOpen] = useState(false)
   const [logoExhausted, setLogoExhausted] = useState(false)
   const { count, subtotal } = useCart()
   const { settings } = useSettings()
   const open = settings?.isOpen !== false
-  const rawLogo = BRAND.logo || customLogo(settings)
-  const logoUrl = typeof rawLogo === 'string' ? rawLogo.trim() : ''
+
+  const candidateLogo = String(BRAND.logo || customLogo(settings) || '').trim()
+  const logoUrl = isStaleLegacyValue(candidateLogo) ? '' : candidateLogo
 
   useEffect(() => {
     setLogoExhausted(false)
   }, [logoUrl])
 
   const showCustomLogo = Boolean(logoUrl) && !logoExhausted
+
+  const cleanSettings = useMemo(() => {
+    const s = settings && typeof settings === 'object' ? settings : {}
+    return {
+      ...s,
+      restaurantName: BRAND.name,
+      brandName: BRAND.name,
+      tagline: BRAND.tagline,
+      logo: logoUrl,
+      address: isStaleLegacyValue(s.address) ? BRAND.address : (s.address || BRAND.address),
+    }
+  }, [settings, logoUrl])
 
   return (
     <>
@@ -55,9 +80,9 @@ export default function Header() {
                     <span className={`h-1.5 w-1.5 rounded-full ${open ? 'bg-emerald-600 pulse-dot' : 'bg-rose-600'}`} />
                     {open ? 'مفتوح الآن' : 'مغلق'}
                   </span>
-                  {settings?.deliveryTime && (
+                  {cleanSettings?.deliveryTime && (
                     <span className="hidden sm:inline text-[10px] text-slate-500 truncate">
-                      توصيل {settings.deliveryTime}
+                      توصيل {cleanSettings.deliveryTime}
                     </span>
                   )}
                 </div>
@@ -96,7 +121,7 @@ export default function Header() {
         </div>
       </header>
 
-      <ContactSheet open={contactOpen} onClose={() => setContactOpen(false)} settings={settings} />
+      <ContactSheet open={contactOpen} onClose={() => setContactOpen(false)} settings={cleanSettings} />
     </>
   )
 }
