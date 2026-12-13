@@ -9,6 +9,7 @@ import {
 import { BRAND, CATEGORIES, IMAGE_CREDITS, customLogo } from '../constants'
 import { useMenu, useSettings } from '../hooks/useSite'
 import { auth } from '../lib/auth'
+import { buildMirroredMenu } from '../../data/khayalaMenu'
 import PromoSlider from '../components/PromoSlider'
 import ItemCard from '../components/ItemCard'
 import LogoMark from '../components/LogoMark'
@@ -28,69 +29,6 @@ const HERO_FACADE_IMAGE = ''
 // بنرات الخيالة — مفرغة مؤقتاً لحين رفع بنرات جديدة من صفحة المطعم على الإنترنت
 const KHAYALA_BANNERS = []
 
-// منيو مطاعم ومطابخ الخيالة — مرتب حسب الأقسام والأصناف المطلوبة
-const KHAYALA_MENU = [
-  // أولاً: قسم الدجاج (الأربعة الأكثر مبيعاً في أول المنيو)
-  { id: 'chicken-biryani', category: 'chicken', name: 'دجاج برياني', desc: 'الأكثر مبيعاً — دجاج متبل على الطريقة الهندية مع أرز بسمتي معطر.', badge: 'الأكثر مبيعاً', price: 0, sort: 1, image: '' },
-  { id: 'chicken-dawood-basha', category: 'chicken', name: 'داود باشا بالدجاج', desc: 'الأكثر مبيعاً — قطع دجاج طرية مطهوة بصوص غني ومتبل.', badge: 'الأكثر مبيعاً', price: 0, sort: 2, image: '' },
-  { id: 'chicken-curry', category: 'chicken', name: 'دجاج كاري', desc: 'الأكثر مبيعاً — دجاج بالكاري الغني بالتوابل الشرقية المتوازنة.', badge: 'الأكثر مبيعاً', price: 0, sort: 3, image: '' },
-  { id: 'indian-chicken-kofta', category: 'chicken', name: 'كفتة دجاج هندي', desc: 'الأكثر مبيعاً — كفتة دجاج متبلة بتوابل هندية في صوص ناعم.', badge: 'الأكثر مبيعاً', price: 0, sort: 4, image: '' },
-  { id: 'chicken-charcoal', category: 'chicken', name: 'دجاج على الفحم', desc: '', badge: '', price: 0, sort: 5, image: '' },
-  { id: 'chicken-mathbi', category: 'chicken', name: 'دجاج مظبي', desc: '', badge: '', price: 0, sort: 6, image: '' },
-  { id: 'chicken-shawayah', category: 'chicken', name: 'دجاج شواية', desc: '', badge: '', price: 0, sort: 7, image: '' },
-  { id: 'chicken-madghout', category: 'chicken', name: 'دجاج مضغوط', desc: '', badge: '', price: 0, sort: 8, image: '' },
-
-  // ثانياً: قسم اللحوم
-  { id: 'meat-mandi', category: 'meat', name: 'لحم مندي', desc: '', badge: '', price: 0, sort: 1, image: '' },
-
-  // ثالثاً: قسم المشويات
-  { id: 'grill-chicken-kebab', category: 'grills', name: 'كباب دجاج', desc: '', badge: '', price: 0, sort: 1, image: '' },
-  { id: 'grill-meat-kebab', category: 'grills', name: 'كباب لحم', desc: '', badge: '', price: 0, sort: 2, image: '' },
-  { id: 'khayala-special-grills', category: 'grills', name: 'مشويات الخيالة المميزة', desc: '', badge: 'الأكثر مبيعاً', price: 0, sort: 3, image: '' },
-
-  // رابعاً: قسم السلطات والمقبلات
-  { id: 'salad-arabic', category: 'salads', name: 'سلطة عربي', desc: '', badge: '', price: 0, sort: 1, image: '' },
-  { id: 'salad-spicy', category: 'salads', name: 'سلطة حارة', desc: '', badge: '', price: 0, sort: 2, image: '' },
-  { id: 'salad-cabbage', category: 'salads', name: 'سلطة ملفوف', desc: '', badge: '', price: 0, sort: 3, image: '' },
-  { id: 'salad-fattoush', category: 'salads', name: 'سلطة فتوش', desc: '', badge: '', price: 0, sort: 4, image: '' },
-  { id: 'salad-arugula', category: 'salads', name: 'سلطة جرجير', desc: '', badge: '', price: 0, sort: 5, image: '' },
-  { id: 'salad-russian', category: 'salads', name: 'سلطة روسي', desc: '', badge: '', price: 0, sort: 6, image: '' },
-  { id: 'salad-greek', category: 'salads', name: 'سلطة يوناني', desc: '', badge: '', price: 0, sort: 7, image: '' },
-  { id: 'salad-corn', category: 'salads', name: 'سلطة ذرة', desc: '', badge: '', price: 0, sort: 8, image: '' },
-  { id: 'mezze-tahini', category: 'salads', name: 'طحينة', desc: '', badge: '', price: 0, sort: 9, image: '' },
-  { id: 'mezze-cucumber-yogurt', category: 'salads', name: 'خيار باللبن', desc: '', badge: '', price: 0, sort: 10, image: '' },
-  { id: 'mezze-tabbouleh', category: 'salads', name: 'تبولة', desc: '', badge: '', price: 0, sort: 11, image: '' },
-  { id: 'mezze-baba-ghanoush', category: 'salads', name: 'بابا غنوج', desc: '', badge: '', price: 0, sort: 12, image: '' },
-  { id: 'mezze-moutabal-muhammara', category: 'salads', name: 'متبل محمرة', desc: '', badge: '', price: 0, sort: 13, image: '' },
-  { id: 'mezze-hummus', category: 'salads', name: 'حمص', desc: '', badge: '', price: 0, sort: 14, image: '' },
-  { id: 'mezze-mixed', category: 'salads', name: 'مقبلات مشكل', desc: '', badge: '', price: 0, sort: 15, image: '' },
-  { id: 'mezze-grape-leaves', category: 'salads', name: 'ورق عنب', desc: '', badge: '', price: 0, sort: 16, image: '' },
-  { id: 'mezze-kibbeh', category: 'salads', name: 'كبة', desc: '', badge: '', price: 0, sort: 17, image: '' },
-  { id: 'mezze-spring-roll', category: 'salads', name: 'اسبرنج رول', desc: '', badge: '', price: 0, sort: 18, image: '' },
-  { id: 'mezze-samosa', category: 'salads', name: 'سمبوسة', desc: '', badge: '', price: 0, sort: 19, image: '' },
-
-  // خامساً: قسم الحلويات
-  { id: 'dessert-kunafa-cream', category: 'desserts', name: 'كنافة بالقشطة', desc: '', badge: '', price: 0, sort: 1, image: '' },
-  { id: 'dessert-om-ali', category: 'desserts', name: 'أم علي', desc: '', badge: '', price: 0, sort: 2, image: '' },
-  { id: 'dessert-mahalabia', category: 'desserts', name: 'مهلبية', desc: '', badge: '', price: 0, sort: 3, image: '' },
-  { id: 'dessert-jelly', category: 'desserts', name: 'جلي', desc: '', badge: '', price: 0, sort: 4, image: '' },
-  { id: 'dessert-creme-caramel', category: 'desserts', name: 'كريم كراميل', desc: '', badge: '', price: 0, sort: 5, image: '' },
-  { id: 'dessert-custard', category: 'desserts', name: 'كاستر', desc: '', badge: '', price: 0, sort: 6, image: '' },
-  { id: 'dessert-tiramisu', category: 'desserts', name: 'تيراميسو', desc: '', badge: '', price: 0, sort: 7, image: '' },
-  { id: 'dessert-mango-pudding', category: 'desserts', name: 'بودينج مانجو', desc: '', badge: '', price: 0, sort: 8, image: '' },
-  { id: 'dessert-chocolate-pudding', category: 'desserts', name: 'بودينج شوكولاتة', desc: '', badge: '', price: 0, sort: 9, image: '' },
-
-  // سادساً: قسم العصائر
-  { id: 'drink-pepsi', category: 'drinks', name: 'بيبسي', desc: '', badge: '', price: 0, sort: 1, image: '' },
-  { id: 'drink-7up', category: 'drinks', name: 'سفن أب', desc: '', badge: '', price: 0, sort: 2, image: '' },
-  { id: 'drink-citrus', category: 'drinks', name: 'حمضيات', desc: '', badge: '', price: 0, sort: 3, image: '' },
-  { id: 'drink-mirinda-orange', category: 'drinks', name: 'ميراندا برتقال', desc: '', badge: '', price: 0, sort: 4, image: '' },
-  { id: 'drink-dew', category: 'drinks', name: 'ديو', desc: '', badge: '', price: 0, sort: 5, image: '' },
-  { id: 'drink-almara-laban', category: 'drinks', name: 'لبن المراعي', desc: '', badge: '', price: 0, sort: 6, image: '' },
-  { id: 'drink-almara-yogurt', category: 'drinks', name: 'زبادي المراعي', desc: '', badge: '', price: 0, sort: 7, image: '' },
-  { id: 'drink-water', category: 'drinks', name: 'ماء', desc: '', badge: '', price: 0, sort: 8, image: '' },
-]
-
 function normalizeAssetPath(val) {
   if (!val || typeof val !== 'string') return ''
   return val.trim()
@@ -100,64 +38,6 @@ function isStaleLegacyImage(url) {
   const clean = String(url || '').trim().toLowerCase()
   if (!clean) return false
   return clean.includes('fakhama') || clean.includes('alfakhamah') || clean.includes('bay-alfakhamah')
-}
-
-function readLocalKhayalaOverrides() {
-  try {
-    const raw = localStorage.getItem('khayala_local_menu_v1')
-    const arr = raw ? JSON.parse(raw) : []
-    const map = new Map()
-    if (Array.isArray(arr)) {
-      for (const row of arr) {
-        if (row && row.id != null) map.set(String(row.id).trim(), row)
-      }
-    }
-    return map
-  } catch {
-    return new Map()
-  }
-}
-
-export function resolveHomeMenu(liveMenu = []) {
-  const liveById = new Map()
-  if (Array.isArray(liveMenu)) {
-    for (const item of liveMenu) {
-      if (!item || !item.id) continue
-      liveById.set(String(item.id).trim(), item)
-    }
-  }
-
-  const localOverrides = readLocalKhayalaOverrides()
-
-  return KHAYALA_MENU.map((baseItem, index) => {
-    const idKey = String(baseItem.id).trim()
-    const matched = liveById.get(idKey)
-    const loc = localOverrides.get(idKey)
-
-    const candidateImg = String(loc?.image || matched?.image || '').trim()
-    const uploadedImg = isStaleLegacyImage(candidateImg) ? '' : candidateImg
-
-    // الترتيب الأساسي من KHAYALA_MENU هو المرجع لضمان بقاء كفتة الدجاج الهندي رابعة ودجاج الفحم خامساً
-    const baseSort = Number(baseItem.sort) || index + 1
-    const localSort = Number(loc?.sort)
-
-    return {
-      ...baseItem,
-      name: String(loc?.name || baseItem.name).trim(),
-      category: String(loc?.category || baseItem.category).trim(),
-      image: uploadedImg || baseItem.image || '',
-      available: loc ? loc.available !== false : true,
-      price: loc?.price ?? matched?.price ?? baseItem.price ?? 0,
-      options: Array.isArray(loc?.options) && loc.options.length
-        ? loc.options
-        : (Array.isArray(matched?.options) && matched.options.length ? matched.options : baseItem.options),
-      bestSeller: loc?.bestSeller ?? String(baseItem.badge || '').includes('الأكثر مبيع'),
-      badge: loc?.badge ?? baseItem.badge ?? '',
-      desc: loc?.desc ?? baseItem.desc ?? '',
-      sort: localSort > 0 ? localSort : baseSort,
-      _baseOrder: index,
-    }
-  })
 }
 
 export default function Home() {
@@ -251,7 +131,7 @@ export default function Home() {
     return () => window.removeEventListener('template-jump-cat', onJump)
   }, [scrollToCat])
 
-  const effectiveMenu = useMemo(() => resolveHomeMenu(liveMenu), [liveMenu])
+  const effectiveMenu = useMemo(() => buildMirroredMenu(liveMenu), [liveMenu])
 
   const groupedCategories = useMemo(() => {
     return CATEGORIES.map((c) => ({
@@ -669,4 +549,4 @@ export default function Home() {
       </footer>
     </div>
   )
-  }
+        }
