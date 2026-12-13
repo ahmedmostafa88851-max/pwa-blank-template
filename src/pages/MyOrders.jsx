@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ReceiptText, ChevronLeft, Loader2, AlertCircle, User, Phone, MapPin, Check, Edit3 } from 'lucide-react'
+import { ReceiptText, ChevronLeft, Loader2, AlertCircle, User, Phone, MapPin, Check, Edit3, Trash2 } from 'lucide-react'
 import { useLiveShared } from '../lib/useLive'
-import { statusMeta, money, formatDate, ORDER_TYPE_LABEL } from '../constants'
+import { BRAND, statusMeta, money, formatDate, ORDER_TYPE_LABEL } from '../constants'
 
 const LOCAL_ORDERS_KEY = 'template_local_orders_v1'
+const CLEARED_ORDERS_KEY = 'khayala_orders_cleared_v1'
 const CUSTOMER_PROFILE_KEY = 'template_customer_profile_v1'
+// حد زمني لاستبعاد الطلبات التجريبية/القديمة السابقة لتاريخ 13/12/2026
+const LEGACY_CUTOFF_TS = Date.parse('2026-12-13T00:00:00+03:00')
 
 function readLocalOrders() {
   try {
@@ -55,6 +58,23 @@ function orderTimestamp(o) {
 export default function MyOrders() {
   const { data, loading, error } = useLiveShared('orders', { order: '-createdAt', limit: 100 })
   const [localVersion, setLocalVersion] = useState(0)
+  const [clearedAt, setClearedAt] = useState(() => {
+    try {
+      const v = Number(localStorage.getItem(CLEARED_ORDERS_KEY) || 0)
+      return Number.isFinite(v) ? v : 0
+    } catch {
+      return 0
+    }
+  })
+
+  useEffect(() => {
+    try {
+      localStorage.removeItem(LOCAL_ORDERS_KEY)
+      setLocalVersion((v) => v + 1)
+    } catch {
+      // تجاهل خطأ التخزين المحلي
+    }
+  }, [])
 
   const [profile, setProfile] = useState(() => readCustomerProfile())
   const [editingProfile, setEditingProfile] = useState(() => {
@@ -65,8 +85,13 @@ export default function MyOrders() {
 
   useEffect(() => {
     const onStorage = (e) => {
-      if (!e || !e.key || e.key === LOCAL_ORDERS_KEY) {
+      if (!e || !e.key || e.key === LOCAL_ORDERS_KEY || e.key === CLEARED_ORDERS_KEY) {
         setLocalVersion((v) => v + 1)
+        try {
+          setClearedAt(Number(localStorage.getItem(CLEARED_ORDERS_KEY) || 0))
+        } catch {
+          // تجاهل
+        }
       }
       if (!e || !e.key || e.key === CUSTOMER_PROFILE_KEY) {
         setProfile(readCustomerProfile())
@@ -76,10 +101,23 @@ export default function MyOrders() {
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
+  const handleClearOrders = () => {
+    const now = Date.now()
+    try {
+      localStorage.removeItem(LOCAL_ORDERS_KEY)
+      localStorage.setItem(CLEARED_ORDERS_KEY, String(now))
+    } catch {
+      // تجاهل خطأ التخزين المحلي
+    }
+    setClearedAt(now)
+    setLocalVersion((v) => v + 1)
+  }
+
   const orders = useMemo(() => {
     void localVersion
     const remoteList = Array.isArray(data) ? data.filter(Boolean) : []
     const localList = readLocalOrders()
+    const effectiveCutoff = Math.max(LEGACY_CUTOFF_TS, clearedAt || 0)
 
     const merged = new Map()
 
@@ -96,8 +134,13 @@ export default function MyOrders() {
       merged.set(k, existing ? { ...existing, ...rem } : rem)
     }
 
-    return Array.from(merged.values()).sort((a, b) => orderTimestamp(b) - orderTimestamp(a))
-  }, [data, localVersion])
+    return Array.from(merged.values())
+      .filter((o) => {
+        const ts = orderTimestamp(o)
+        return ts > 0 && ts >= effectiveCutoff
+      })
+      .sort((a, b) => orderTimestamp(b) - orderTimestamp(a))
+  }, [data, localVersion, clearedAt])
 
   const handleSaveProfile = (e) => {
     e.preventDefault()
@@ -131,7 +174,10 @@ export default function MyOrders() {
   return (
     <div className="max-w-2xl mx-auto w-full px-3 md:px-6 pt-4 pb-28 md:pb-12">
       <div className="flex items-center justify-between mb-3">
-        <h1 className="font-display gold-text text-2xl">حسابي وطلباتي</h1>
+        <div>
+          <h1 className="font-display gold-text text-2xl">حسابي وطلباتي</h1>
+          <p className="text-[11px] text-slate-500">{BRAND.name}</p>
+        </div>
         <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11.5px] font-bold text-slate-800">
           {orders.length} طلب
         </span>
@@ -269,6 +315,15 @@ export default function MyOrders() {
       {/* عنوان سجل الطلبات */}
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-[13px] font-bold text-slate-600">سجل طلباتك</h2>
+        {orders.length > 0 && (
+          <button
+            type="button"
+            onClick={handleClearOrders}
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:text-rose-700"
+          >
+            <Trash2 size={12} /> مسح السجل
+          </button>
+        )}
       </div>
 
       {loading && !orders.length && (
@@ -342,4 +397,4 @@ export default function MyOrders() {
       </div>
     </div>
   )
-}
+      }
