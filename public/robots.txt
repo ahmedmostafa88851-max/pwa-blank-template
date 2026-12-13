@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://maedat-alfakhama-cmi6.whacka.app/sitemap.xml
+Sitemap: https://alkhayala-ksa.com/sitemap.xml
