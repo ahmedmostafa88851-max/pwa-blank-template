@@ -181,4 +181,4 @@ export function buildMirroredMenu(liveMenu = [], customLocalList = null, customD
   })
 
   return result
-}
+    }
