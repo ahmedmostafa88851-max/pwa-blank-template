@@ -96,6 +96,12 @@ function normalizeAssetPath(val) {
   return val.trim()
 }
 
+function isStaleLegacyImage(url) {
+  const clean = String(url || '').trim().toLowerCase()
+  if (!clean) return false
+  return clean.includes('fakhama') || clean.includes('alfakhamah') || clean.includes('bay-alfakhamah')
+}
+
 export default function Home() {
   const navigate = useNavigate()
   const { settings } = useSettings()
@@ -121,7 +127,8 @@ export default function Home() {
   const cleanQuery = query.trim().toLowerCase()
 
   const heroImageSrc = HERO_FACADE_IMAGE
-  const logoUrl = normalizeAssetPath(BRAND.logo || customLogo(settings) || settings?.logo)
+  const rawLogo = normalizeAssetPath(BRAND.logo || customLogo(settings) || settings?.logo)
+  const logoUrl = isStaleLegacyImage(rawLogo) ? '/khayala-logo.png' : rawLogo
 
   const [active, setActive] = useState(CATEGORIES[0]?.key || '')
   const barRef = useRef(null)
@@ -198,7 +205,8 @@ export default function Home() {
 
     return KHAYALA_MENU.map((baseItem) => {
       const matched = liveById.get(String(baseItem.id))
-      const uploadedImg = String(matched?.image || '').trim()
+      const candidateImg = String(matched?.image || '').trim()
+      const uploadedImg = isStaleLegacyImage(candidateImg) ? '' : candidateImg
       return {
         ...baseItem,
         image: uploadedImg || baseItem.image || '',
@@ -244,7 +252,7 @@ export default function Home() {
     >
       {/* البطاقة الرئيسية */}
       <section className="relative isolate overflow-hidden rounded-3xl border border-slate-200 bg-white rise shadow-sm">
-        {heroImageSrc && (
+        {heroImageSrc && !isStaleLegacyImage(heroImageSrc) && (
           <>
             <div
               aria-hidden="true"
@@ -618,4 +626,4 @@ export default function Home() {
       </footer>
     </div>
   )
-                                    }
+    }
