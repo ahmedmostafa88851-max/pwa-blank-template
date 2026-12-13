@@ -6,8 +6,8 @@ import {
   Bike, LayoutGrid, Layers, Sparkles, Flame, Info,
   ArrowUp, ChevronUp, Phone, MapPin, Briefcase, CreditCard, Search, X,
 } from 'lucide-react'
-import { BRAND, CATEGORIES, CATEGORY_IMAGES, IMAGE_CREDITS, customLogo } from '../constants'
-import { useSettings, useMenu } from '../hooks/useSite'
+import { BRAND, CATEGORIES, IMAGE_CREDITS, customLogo } from '../constants'
+import { useSettings } from '../hooks/useSite'
 import { auth } from '../lib/auth'
 import PromoSlider from '../components/PromoSlider'
 import ItemCard from '../components/ItemCard'
@@ -24,21 +24,77 @@ const HERO_FACADE_IMAGE = ''
 // بنرات الخيالة — مفرغة مؤقتاً لحين رفع بنرات جديدة من صفحة المطعم على الإنترنت
 const KHAYALA_BANNERS = []
 
+// منيو مطاعم ومطابخ الخيالة — مرتب حسب الأقسام والأصناف المطلوبة
+const KHAYALA_MENU = [
+  // أولاً: قسم الدجاج (الأربعة المميزة والأكثر مبيعاً في أول المنيو)
+  { id: 'chicken-biryani', category: 'chicken', name: 'دجاج برياني', desc: 'الأكثر مبيعًا — دجاج متبل على الطريقة الهندية مع أرز بسمتي معطر.', badge: 'الأكثر مبيعًا', price: 0, sort: 1, image: '' },
+  { id: 'chicken-wadad-basha', category: 'chicken', name: 'وداد باشا بالدجاج', desc: 'الأكثر مبيعًا — قطع دجاج طرية مطهوة بصوص غني ومتبل.', badge: 'الأكثر مبيعًا', price: 0, sort: 2, image: '' },
+  { id: 'chicken-curry', category: 'chicken', name: 'دجاج كاري', desc: 'صنف مميز — دجاج بالكاري الغني بالتوابل الشرقية المتوازنة.', badge: 'مميز', price: 0, sort: 3, image: '' },
+  { id: 'indian-chicken-kofta', category: 'chicken', name: 'كفتة دجاج هندي', desc: 'صنف مميز — كفتة دجاج متبلة بتوابل هندية في صوص ناعم.', badge: 'مميز', price: 0, sort: 4, image: '' },
+  { id: 'chicken-charcoal', category: 'chicken', name: 'دجاج على الفحم', desc: '', badge: '', price: 0, sort: 5, image: '' },
+  { id: 'chicken-mathbi', category: 'chicken', name: 'دجاج مظبي', desc: '', badge: '', price: 0, sort: 6, image: '' },
+  { id: 'chicken-shawayah', category: 'chicken', name: 'دجاج شواية', desc: '', badge: '', price: 0, sort: 7, image: '' },
+  { id: 'chicken-madghout', category: 'chicken', name: 'دجاج مضغوط', desc: '', badge: '', price: 0, sort: 8, image: '' },
+
+  // ثانياً: قسم اللحوم
+  { id: 'meat-mandi', category: 'meat', name: 'لحم مندي', desc: '', badge: '', price: 0, sort: 1, image: '' },
+
+  // ثالثاً: قسم المشويات
+  { id: 'grill-chicken-kebab', category: 'grills', name: 'كباب دجاج', desc: '', badge: '', price: 0, sort: 1, image: '' },
+  { id: 'grill-meat-kebab', category: 'grills', name: 'كباب لحم', desc: '', badge: '', price: 0, sort: 2, image: '' },
+  { id: 'khayala-special-grills', category: 'grills', name: 'مشويات الخيالة المميزة', desc: '', badge: 'مميز', price: 0, sort: 3, image: '' },
+
+  // رابعاً: قسم السلطات والمقبلات
+  { id: 'salad-arabic', category: 'salads', name: 'سلطة عربي', desc: '', badge: '', price: 0, sort: 1, image: '' },
+  { id: 'salad-spicy', category: 'salads', name: 'سلطة حارة', desc: '', badge: '', price: 0, sort: 2, image: '' },
+  { id: 'salad-cabbage', category: 'salads', name: 'سلطة ملفوف', desc: '', badge: '', price: 0, sort: 3, image: '' },
+  { id: 'salad-fattoush', category: 'salads', name: 'سلطة فتوش', desc: '', badge: '', price: 0, sort: 4, image: '' },
+  { id: 'salad-arugula', category: 'salads', name: 'سلطة جرجير', desc: '', badge: '', price: 0, sort: 5, image: '' },
+  { id: 'salad-russian', category: 'salads', name: 'سلطة روسي', desc: '', badge: '', price: 0, sort: 6, image: '' },
+  { id: 'salad-greek', category: 'salads', name: 'سلطة يوناني', desc: '', badge: '', price: 0, sort: 7, image: '' },
+  { id: 'salad-corn', category: 'salads', name: 'سلطة ذرة', desc: '', badge: '', price: 0, sort: 8, image: '' },
+  { id: 'mezze-tahini', category: 'salads', name: 'طحينة', desc: '', badge: '', price: 0, sort: 9, image: '' },
+  { id: 'mezze-cucumber-yogurt', category: 'salads', name: 'خيار باللبن', desc: '', badge: '', price: 0, sort: 10, image: '' },
+  { id: 'mezze-tabbouleh', category: 'salads', name: 'تبولة', desc: '', badge: '', price: 0, sort: 11, image: '' },
+  { id: 'mezze-baba-ghanoush', category: 'salads', name: 'بابا غنوج', desc: '', badge: '', price: 0, sort: 12, image: '' },
+  { id: 'mezze-moutabal-muhammara', category: 'salads', name: 'متبل محمرة', desc: '', badge: '', price: 0, sort: 13, image: '' },
+  { id: 'mezze-hummus', category: 'salads', name: 'حمص', desc: '', badge: '', price: 0, sort: 14, image: '' },
+  { id: 'mezze-mixed', category: 'salads', name: 'مقبلات مشكل', desc: '', badge: '', price: 0, sort: 15, image: '' },
+  { id: 'mezze-grape-leaves', category: 'salads', name: 'ورق عنب', desc: '', badge: '', price: 0, sort: 16, image: '' },
+  { id: 'mezze-kibbeh', category: 'salads', name: 'كبة', desc: '', badge: '', price: 0, sort: 17, image: '' },
+  { id: 'mezze-spring-roll', category: 'salads', name: 'اسبرنج رول', desc: '', badge: '', price: 0, sort: 18, image: '' },
+  { id: 'mezze-samosa', category: 'salads', name: 'سمبوسة', desc: '', badge: '', price: 0, sort: 19, image: '' },
+
+  // خامساً: قسم الحلويات
+  { id: 'dessert-kunafa-cream', category: 'desserts', name: 'كنافة بالقشطة', desc: '', badge: '', price: 0, sort: 1, image: '' },
+  { id: 'dessert-om-ali', category: 'desserts', name: 'أم علي', desc: '', badge: '', price: 0, sort: 2, image: '' },
+  { id: 'dessert-mahalabia', category: 'desserts', name: 'مهلبية', desc: '', badge: '', price: 0, sort: 3, image: '' },
+  { id: 'dessert-jelly', category: 'desserts', name: 'جلي', desc: '', badge: '', price: 0, sort: 4, image: '' },
+  { id: 'dessert-creme-caramel', category: 'desserts', name: 'كريم كراميل', desc: '', badge: '', price: 0, sort: 5, image: '' },
+  { id: 'dessert-custard', category: 'desserts', name: 'كاستر', desc: '', badge: '', price: 0, sort: 6, image: '' },
+  { id: 'dessert-tiramisu', category: 'desserts', name: 'تيراميسو', desc: '', badge: '', price: 0, sort: 7, image: '' },
+  { id: 'dessert-mango-pudding', category: 'desserts', name: 'بودينج مانجو', desc: '', badge: '', price: 0, sort: 8, image: '' },
+  { id: 'dessert-chocolate-pudding', category: 'desserts', name: 'بودينج شوكولاتة', desc: '', badge: '', price: 0, sort: 9, image: '' },
+
+  // سادساً: قسم العصائر
+  { id: 'drink-pepsi', category: 'drinks', name: 'بيبسي', desc: '', badge: '', price: 0, sort: 1, image: '' },
+  { id: 'drink-7up', category: 'drinks', name: 'سفن أب', desc: '', badge: '', price: 0, sort: 2, image: '' },
+  { id: 'drink-citrus', category: 'drinks', name: 'حمضيات', desc: '', badge: '', price: 0, sort: 3, image: '' },
+  { id: 'drink-mirinda-orange', category: 'drinks', name: 'ميراندا برتقال', desc: '', badge: '', price: 0, sort: 4, image: '' },
+  { id: 'drink-dew', category: 'drinks', name: 'ديو', desc: '', badge: '', price: 0, sort: 5, image: '' },
+  { id: 'drink-almara-laban', category: 'drinks', name: 'لبن المراعي', desc: '', badge: '', price: 0, sort: 6, image: '' },
+  { id: 'drink-almara-yogurt', category: 'drinks', name: 'زبادي المراعي', desc: '', badge: '', price: 0, sort: 7, image: '' },
+  { id: 'drink-water', category: 'drinks', name: 'ماء', desc: '', badge: '', price: 0, sort: 8, image: '' },
+]
+
 function normalizeAssetPath(val) {
   if (!val || typeof val !== 'string') return ''
   return val.trim()
 }
 
-function isLegacyAsset(val) {
-  if (!val || typeof val !== 'string') return false
-  const lower = val.toLowerCase()
-  return lower.includes('الفخامة') || lower.includes('فخامة') || lower.includes('fakhama')
-}
-
 export default function Home() {
   const navigate = useNavigate()
   const { settings } = useSettings()
-  const { menu, loading } = useMenu()
   const open = settings?.isOpen !== false
 
   const [isOwner, setIsOwner] = useState(() => {
@@ -59,8 +115,7 @@ export default function Home() {
   const [query, setQuery] = useState('')
   const cleanQuery = query.trim().toLowerCase()
 
-  const rawCover = normalizeAssetPath(settings?.coverImage)
-  const heroImageSrc = (!isLegacyAsset(rawCover) ? rawCover : '') || HERO_FACADE_IMAGE
+  const heroImageSrc = HERO_FACADE_IMAGE
   const logoUrl = normalizeAssetPath(BRAND.logo || customLogo(settings) || settings?.logo)
 
   const [active, setActive] = useState(CATEGORIES[0]?.key || '')
@@ -97,7 +152,7 @@ export default function Home() {
       const el = document.getElementById(`cat-${key}`)
       if (!el) return
       setActive(key)
-      const barH = (stickyRef.current?.getBoundingClientRect().height || 56) + 12
+      const barH = (stickyRef.current?.getBoundingClientRect().height || 86) + 12
       const rect = el.getBoundingClientRect()
       const currentY = window.scrollY || document.documentElement.scrollTop || 0
       const targetY = Math.max(0, Math.round(currentY + rect.top - barH))
@@ -127,32 +182,25 @@ export default function Home() {
   }, [scrollToCat])
 
   const groupedCategories = useMemo(() => {
-    const list = Array.isArray(menu) ? menu : []
     return CATEGORIES.map((c) => ({
       ...c,
-      items: list.filter((m) => {
-        if (m.category !== c.key) return false
-        if (!cleanQuery) return true
-        const name = String(m?.name || '').toLowerCase()
-        const desc = String(m?.desc || '').toLowerCase()
-        const badge = String(m?.badge || '').toLowerCase()
-        return name.includes(cleanQuery) || desc.includes(cleanQuery) || badge.includes(cleanQuery)
-      }),
+      items: KHAYALA_MENU
+        .filter((m) => m.category === c.key)
+        .sort((a, b) => (a.sort || 0) - (b.sort || 0))
+        .filter((m) => {
+          if (!cleanQuery) return true
+          const name = String(m?.name || '').toLowerCase()
+          const desc = String(m?.desc || '').toLowerCase()
+          const badge = String(m?.badge || '').toLowerCase()
+          return name.includes(cleanQuery) || desc.includes(cleanQuery) || badge.includes(cleanQuery)
+        }),
     }))
-  }, [menu, cleanQuery])
+  }, [cleanQuery])
 
   const searchResultsCount = useMemo(() => {
     if (!cleanQuery) return null
     return groupedCategories.reduce((sum, c) => sum + c.items.length, 0)
   }, [groupedCategories, cleanQuery])
-
-  const catImage = useCallback((key, idx = 0) => {
-    const custom = settings?.categoryImages?.[key]
-    if (custom && !isLegacyAsset(custom)) return custom
-    const list = CATEGORY_IMAGES[key] || []
-    if (list.length) return list[idx % list.length]
-    return CATEGORIES.find((c) => c.key === key)?.image || ''
-  }, [settings?.categoryImages])
 
   const displayName = BRAND.name
   const displayTagline = BRAND.tagline
@@ -286,42 +334,37 @@ export default function Home() {
         </div>
       )}
 
-      {/* شريط الأقسام */}
+      {/* شريط الأقسام — صفين */}
       <div
         ref={stickyRef}
         style={{ overflowAnchor: 'none' }}
         className="sticky top-0 z-30 mt-3 md:mt-5 border-y border-slate-200 bg-white/95 backdrop-blur-md shadow-xs"
       >
-        <div className="relative">
-          <div
-            ref={barRef}
-            style={{ overscrollBehaviorX: 'contain', touchAction: 'pan-x pan-y' }}
-            className="flex gap-2 overflow-x-auto no-scrollbar px-3 md:px-6 py-2.5"
-          >
-            {CATEGORIES.map((c) => {
-              const Icon = ICONS[c.icon] || LayoutGrid
-              const isActive = !cleanQuery && active === c.key
-              return (
-                <button
-                  key={c.key}
-                  type="button"
-                  data-cat={c.key}
-                  onClick={() => scrollToCat(c.key)}
-                  aria-current={isActive ? 'true' : undefined}
-                  className={`shrink-0 inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-[12px] font-bold whitespace-nowrap ${
-                    isActive
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'border border-slate-200 bg-slate-50 text-slate-700 hover:text-slate-900 hover:border-slate-300'
-                  }`}
-                >
-                  <Icon size={14} strokeWidth={2.5} />
-                  {c.name}
-                </button>
-              )
-            })}
-          </div>
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-white to-transparent" />
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-white to-transparent" />
+        <div
+          ref={barRef}
+          className="grid grid-cols-2 sm:grid-cols-3 gap-2 px-3 md:px-6 py-2.5"
+        >
+          {CATEGORIES.map((c) => {
+            const Icon = ICONS[c.icon] || LayoutGrid
+            const isActive = !cleanQuery && active === c.key
+            return (
+              <button
+                key={c.key}
+                type="button"
+                data-cat={c.key}
+                onClick={() => scrollToCat(c.key)}
+                aria-current={isActive ? 'true' : undefined}
+                className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 text-[12px] font-bold whitespace-nowrap transition-colors ${
+                  isActive
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:text-slate-900 hover:border-slate-300'
+                }`}
+              >
+                <Icon size={14} strokeWidth={2.5} />
+                {c.name}
+              </button>
+            )
+          })}
         </div>
         <div className="h-[1px] w-full gold-line opacity-80" />
       </div>
@@ -355,14 +398,6 @@ export default function Home() {
         )}
       </div>
 
-      {loading && !menu.length && (
-        <div className="mt-6 space-y-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-24 rounded-2xl bg-slate-200/70 animate-pulse" />
-          ))}
-        </div>
-      )}
-
       {cleanQuery && searchResultsCount === 0 && (
         <div className="panel p-6 mt-6 text-center">
           <p className="text-[13.5px] font-bold text-slate-700">لا توجد عناصر مطابقة لبحثك «{query.trim()}»</p>
@@ -387,7 +422,7 @@ export default function Home() {
             key={c.key}
             id={`cat-${c.key}`}
             style={{ overflowAnchor: 'none' }}
-            className="mt-10 md:mt-14 scroll-mt-[72px]"
+            className="mt-10 md:mt-14 scroll-mt-[100px]"
           >
             <div className="flex items-center gap-2 mb-3">
               <span className="h-9 w-9 grid place-items-center rounded-xl bg-slate-100 border border-slate-200 text-slate-800">
@@ -422,8 +457,8 @@ export default function Home() {
               <span className="h-px flex-1 gold-line opacity-80" />
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
-              {items.map((item, idx) => (
-                <ItemCard key={item.id} item={item} image={item.image || catImage(c.key, idx)} />
+              {items.map((item) => (
+                <ItemCard key={item.id} item={item} image={item.image || ''} />
               ))}
             </div>
           </section>
@@ -560,4 +595,4 @@ export default function Home() {
       </footer>
     </div>
   )
-}
+          }
