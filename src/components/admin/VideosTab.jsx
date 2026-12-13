@@ -6,13 +6,34 @@ import { db } from '../../lib/db'
 import { storage } from '../../lib/storage'
 import ImagePicker from '../ImagePicker'
 
-const LOCAL_VIDEOS_KEY = 'fakhama_local_videos_v1'
+const LEGACY_LOCAL_VIDEOS_KEY = 'fakhama_local_videos_v1'
+const LOCAL_VIDEOS_KEY = 'khayala_local_videos_v1'
+
+function isStaleLegacyMediaUrl(url) {
+  const clean = String(url || '').trim().toLowerCase()
+  if (!clean) return false
+  return clean.includes('fakhama') || clean.includes('alfakhamah') || clean.includes('bay-alfakhamah')
+}
+
+function purgeLegacyLocalVideos() {
+  try {
+    localStorage.removeItem(LEGACY_LOCAL_VIDEOS_KEY)
+  } catch {
+    // تجاهل أخطاء التخزين المحلي
+  }
+}
+
+purgeLegacyLocalVideos()
 
 function readLocalVideos() {
   try {
+    purgeLegacyLocalVideos()
     const raw = localStorage.getItem(LOCAL_VIDEOS_KEY)
     const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed.filter(Boolean) : []
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .filter(Boolean)
+      .filter((item) => !isStaleLegacyMediaUrl(item?.videoUrl) && !isStaleLegacyMediaUrl(item?.poster))
   } catch {
     return []
   }
@@ -20,7 +41,12 @@ function readLocalVideos() {
 
 function writeLocalVideos(list) {
   try {
-    localStorage.setItem(LOCAL_VIDEOS_KEY, JSON.stringify(list))
+    const cleanList = Array.isArray(list)
+      ? list
+          .filter(Boolean)
+          .filter((item) => !isStaleLegacyMediaUrl(item?.videoUrl) && !isStaleLegacyMediaUrl(item?.poster))
+      : []
+    localStorage.setItem(LOCAL_VIDEOS_KEY, JSON.stringify(cleanList))
   } catch {
     // تجاهل أخطاء التخزين المحلي
   }
@@ -57,14 +83,18 @@ export default function VideosTab() {
 
   useEffect(() => {
     const onStorage = (e) => {
-      if (!e || !e.key || e.key === LOCAL_VIDEOS_KEY) setLocalVideos(readLocalVideos())
+      if (!e || !e.key || e.key === LOCAL_VIDEOS_KEY || e.key === LEGACY_LOCAL_VIDEOS_KEY) {
+        setLocalVideos(readLocalVideos())
+      }
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
   const videos = useMemo(() => {
-    const remoteList = Array.isArray(data) ? data.filter(Boolean) : []
+    const remoteList = Array.isArray(data)
+      ? data.filter(Boolean).filter((item) => !isStaleLegacyMediaUrl(item?.videoUrl) && !isStaleLegacyMediaUrl(item?.poster))
+      : []
     const map = new Map()
 
     for (const r of remoteList) {
@@ -219,7 +249,7 @@ export default function VideosTab() {
           {videos.map((v) => (
             <div key={v.id} className="flex items-center gap-2 rounded-xl border border-white/8 bg-white/[0.02] px-2.5 py-2">
               <div className="h-10 w-16 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#0b0b0e] grid place-items-center">
-                {v.poster
+                {v.poster && !isStaleLegacyMediaUrl(v.poster)
                   ? <img src={v.poster} alt="" loading="lazy" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />
                   : <Film size={14} className="text-primary/40" />}
               </div>
